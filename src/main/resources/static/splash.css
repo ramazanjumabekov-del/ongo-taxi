@@ -1,0 +1,95 @@
+#ongo-splash {
+    position: fixed;
+    inset: 0;
+    z-index: 5000;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background:
+        radial-gradient(ellipse at 50% 30%, #263b5c 0, transparent 48%),
+        linear-gradient(145deg, #0b1220, #111827 58%, #172338);
+    color: #fff;
+    opacity: 1;
+    transform: scale(1);
+    transition: opacity 300ms ease, transform 300ms ease;
+}
+
+#ongo-splash.is-leaving {
+    opacity: 0;
+    transform: scale(1.025);
+    pointer-events: none;
+}
+
+.splash-content {
+    width: 100%;
+    text-align: center;
+    transform: translateY(-7vh);
+}
+
+.splash-logo {
+    margin: 0;
+    color: #facc15;
+    font-size: clamp(52px, 12vw, 88px);
+    font-weight: 850;
+    letter-spacing: -.075em;
+    line-height: 1;
+    text-shadow: 0 8px 36px #facc1533;
+}
+
+.splash-tagline {
+    margin: 14px 0 0;
+    color: #d1d9e8;
+    font-size: clamp(14px, 3vw, 18px);
+    letter-spacing: .025em;
+}
+
+.splash-road {
+    position: absolute;
+    top: 67%;
+    left: 0;
+    width: 100%;
+    height: 7px;
+    overflow: hidden;
+    background: #344154;
+    box-shadow: 0 0 24px #60a5fa22;
+}
+
+.splash-road::after {
+    position: absolute;
+    top: 3px;
+    left: 0;
+    width: 200%;
+    height: 1px;
+    background: repeating-linear-gradient(90deg, #f8fafc 0 36px, transparent 36px 68px);
+    content: "";
+    animation: splash-road-markings 700ms linear infinite;
+}
+
+.splash-taxi {
+    position: absolute;
+    top: calc(67% - 44px);
+    left: 0;
+    width: clamp(112px, 24vw, 150px);
+    height: auto;
+    filter: drop-shadow(0 0 10px #facc1566);
+    animation: splash-taxi-drive 1050ms cubic-bezier(.42, 0, .68, 1) both;
+}
+
+.splash-headlight {
+    filter: drop-shadow(0 0 7px #fff3a8) drop-shadow(0 0 17px #facc15);
+}
+
+@keyframes splash-taxi-drive {
+    from { transform: translateX(-110%); }
+    to { transform: translateX(calc(100vw + 10px)); }
+}
+
+@keyframes splash-road-markings {
+    from { transform: translateX(0); }
+    to { transform: translateX(-68px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .splash-road::after { animation-duration: 1400ms; }
+    .splash-taxi { animation-duration: 1050ms; }
+}

@@ -1,0 +1,1989 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OnGo — Кабинет водителя</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="/splash.css" />
+    <style>
+        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { margin: 0; background: #f3f4f6; color: #111827; }
+        .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; background: #111827; color: white; }
+        .brand { font-size: 18px; font-weight: 700; }
+        main { max-width: 960px; margin: 24px auto; padding: 0 16px; }
+        .card { border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; margin-bottom: 14px; background: white; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+        .metric { padding: 14px; border-radius: 10px; background: #f9fafb; }
+        .metric strong { display: block; margin-top: 5px; font-size: 22px; }
+        input { display: block; width: 100%; margin: 8px 0; padding: 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 15px; }
+        select { display: block; width: 100%; margin: 8px 0; padding: 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 15px; background: white; }
+        .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+        .btn { padding: 9px 14px; border: 0; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 600; background: #2563eb; color: white; }
+        .choice-btn { background: #eef2ff; color: #1e3a8a; border: 1px solid #c7d2fe; transition: background .18s ease, color .18s ease, transform .18s ease; }
+        .choice-btn:hover { transform: translateY(-1px); }
+        .choice-btn[aria-pressed="true"] { background: #2563eb; color: white; border-color: #2563eb; }
+        .btn.success { background: #16a34a; }
+        .btn.secondary { background: #e5e7eb; color: #111827; }
+        .btn:disabled { opacity: .5; cursor: not-allowed; }
+        .muted { color: #6b7280; font-size: 13px; }
+        .order-item { border: 1px solid #e5e7eb; border-radius: 10px; padding: 12px; margin-top: 10px; }
+        .chat-panel { margin-top: 10px; padding: 10px; border: 1px solid #d1d5db; border-radius: 10px; background: #fff; color: #111827; }
+        .chat-messages { display: flex; flex-direction: column; gap: 6px; max-height: 190px; overflow-y: auto; margin: 8px 0; }
+        .chat-message { padding: 7px 9px; border-radius: 9px; background: #f3f4f6; overflow-wrap: anywhere; }
+        .chat-message.mine { align-self: flex-end; background: #dbeafe; }
+        .chat-compose { display: flex; gap: 6px; }
+        .chat-compose input { flex: 1; min-width: 0; margin: 0; }
+        .status { display: inline-block; padding: 5px 9px; border-radius: 99px; background: #fee2e2; color: #991b1b; font-weight: 700; }
+        .status.online { background: #dcfce7; color: #166534; }
+        .pickup-eta { padding: 9px 11px; border-radius: 9px; background: #eff6ff; color: #1e40af; font-weight: 600; }
+        progress { width: 100%; height: 14px; accent-color: #16a34a; }
+        .confirm-backdrop { position: fixed; inset: 0; z-index: 2000; display: none; place-items: center; padding: 16px; background: #0008; }
+        .confirm-card { width: min(420px, 100%); padding: 22px; border-radius: 14px; background: white; box-shadow: 0 20px 50px #0003; }
+        .support-backdrop { position: fixed; inset: 0; z-index: 2100; display: none; place-items: center; padding: 16px; background: #0008; }
+        .support-card { width: min(560px, 100%); max-height: 90vh; overflow-y: auto; padding: 16px; border-radius: 14px; background: white; box-shadow: 0 20px 50px #0003; }
+        .support-card label { display: block; margin-top: 7px; font-size: 12px; font-weight: 600; }
+        .support-card input, .support-card select, .support-card textarea { width: 100%; margin-top: 3px; padding: 7px 9px; border: 1px solid #d1d5db; border-radius: 8px; font: inherit; }
+        .support-card textarea { min-height: 64px; resize: vertical; }
+        .support-ticket-item { margin-top: 7px; padding: 8px 10px; border: 1px solid #e5e7eb; border-radius: 9px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; }
+        .support-history-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 14px; }
+        .support-history-head h3 { margin: 0; font-size: 16px; }
+        .support-submit { display: inline-flex; align-items: center; gap: 8px; transition: background-color .2s, transform .2s; }
+        .support-submit[aria-busy="true"] { opacity: .8; }
+        .support-submit .support-spinner { display: none; width: 15px; height: 15px; border: 2px solid #ffffff66; border-top-color: #fff; border-radius: 50%; }
+        .support-submit[aria-busy="true"] .support-spinner { display: inline-block; animation: support-spin .7s linear infinite; }
+        .support-submit .support-check { display: none; }
+        .support-submit.is-sent { background: #16a34a; transform: scale(1.03); }
+        .support-submit.is-sent .support-check { display: inline; }
+        .support-ticket-item.is-new { animation: support-ticket-in .45s ease both; }
+        @keyframes support-spin { to { transform: rotate(360deg); } }
+        @keyframes support-ticket-in { from { opacity: 0; transform: translateY(8px); background: #dcfce7; } to { opacity: 1; transform: translateY(0); background: #fff; } }
+        @media (prefers-reduced-motion: reduce) { .support-submit, .support-ticket-item { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+        #weather-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 100; pointer-events: none; }
+        .weather-control { display: flex; align-items: center; gap: 8px; color: #e5e7eb; font-size: 13px; font-weight: 600; }
+        .weather-control select { width: auto; margin: 0; padding: 7px 10px; border-color: #4b5563; background: #1f2937; color: #fff; font: inherit; }
+        @media (max-width: 600px) { .topbar { align-items: flex-start; flex-direction: column; } main { margin-top: 14px; } }
+        :root { color-scheme: dark; --surface: rgba(30, 41, 59, .88); --surface-raised: #1e293b; --surface-deep: #0b1120; --line: rgba(148, 163, 184, .18); --text: #f8fafc; --muted: #94a3b8; --mint: #2dd4bf; --sky: #38bdf8; --amber: #facc15; --green: #22c55e; }
+        body { background: radial-gradient(ellipse at 12% 0%, #172554 0, transparent 38%), #0b1120; color: var(--text); }
+        .topbar { background: rgba(15, 23, 42, .96); border-bottom: 1px solid var(--line); box-shadow: 0 8px 28px #02061766; }
+        .brand { color: #f8fafc; letter-spacing: -.02em; }
+        .topbar .row { padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: rgba(30, 41, 59, .72); }
+        .topbar [aria-current="page"] { padding: 7px 10px; border-radius: 8px; background: #facc151a; color: #fde68a !important; }
+        .weather-control { color: #cbd5e1; }
+        .weather-control select { background: #1e293b; color: #f8fafc; border-color: var(--line); }
+        .card, .order-item, .metric {
+            background: var(--surface) !important; border: 1px solid var(--line); color: var(--text);
+            box-shadow: 0 10px 28px #02061735; backdrop-filter: blur(12px);
+        }
+        h1, h2, h3, strong, legend { color: #f8fafc; }
+        .muted, label.muted, small.muted { color: var(--muted) !important; }
+        input:not([type="checkbox"]):not([type="radio"]), select, textarea {
+            background: #0b1120 !important; color: #f8fafc !important; border: 1px solid var(--line) !important;
+            box-shadow: inset 0 1px 2px #02061755; color-scheme: dark;
+        }
+        input::placeholder, textarea::placeholder { color: #64748b; opacity: 1; }
+        input:focus, select:focus, textarea:focus { outline: 2px solid #38bdf855; border-color: #38bdf8 !important; }
+        .btn { transition: transform .18s, filter .18s, box-shadow .18s; }
+        .btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+        .btn.secondary { background: #334155; color: #e2e8f0; border: 1px solid var(--line); }
+        .btn.success { background: linear-gradient(135deg, #22c55e, #16a34a); color: #052e16; box-shadow: 0 5px 16px #22c55e30; }
+        #driver-greeting { color: #f8fafc; }
+        #driver-account-summary { padding: 8px 10px; border: 1px solid #38bdf833; border-radius: 9px; background: #0c4a6e55; color: #7dd3fc !important; }
+        #driver-location-status { padding: 9px 10px; border: 1px solid var(--line); border-radius: 9px; background: #0b1120; }
+        #driver-online-state { background: #451a03; color: #fde68a; border: 1px solid #facc1555; }
+        #driver-online-state.online { background: #052e16; color: #86efac; border-color: #22c55e66; }
+        .pickup-eta { background: #172554; color: #bfdbfe; border: 1px solid #38bdf833; }
+        .status { background: #451a03; color: #fde68a; border: 1px solid #facc1555; }
+        .status.online { background: #052e16; color: #86efac; border-color: #22c55e66; }
+        .chat-panel { background: #0f172a; color: #e2e8f0; border-color: var(--line); }
+        .chat-message { background: #1e293b; color: #e2e8f0; }
+        .chat-message.mine { background: #164e63; color: #cffafe; }
+        .support-card, .confirm-card { background: #0b1120; color: var(--text); border: 1px solid var(--line); }
+        .support-card h2, .support-card h3 { color: #f8fafc; }
+        .support-ticket-item { background: rgba(30, 41, 59, .88); border-color: var(--line); color: #e2e8f0; }
+        .support-ticket-item p { color: #cbd5e1; }
+        .confirm-backdrop { background: rgba(2, 6, 23, .78); backdrop-filter: blur(5px); }
+        progress { accent-color: #22c55e; }
+        .commission-card { background: var(--surface) !important; border: 1px solid var(--line); color: var(--text); }
+        .commission-badge { border-radius: 999px; background: #172554; color: #7dd3fc; }
+        .status.searching, .status.pending { background: #451a03; color: #fde68a; }
+        .status.in-progress, .status.on-the-way { background: #172554; color: #bfdbfe; }
+        .status.completed { background: #052e16; color: #86efac; }
+        .status.overdue, .status.debt { background: #450a0a; color: #fca5a5; }
+        .driver-commission { min-width: 220px; padding: 9px 12px; border: 1px solid #38bdf855; border-radius: 10px; background: linear-gradient(135deg, #0c4a6e88, #0f172a); }
+        .driver-commission strong { display: block; color: #7dd3fc; font-size: 15px; }
+        .driver-commission span { display: block; margin-top: 3px; color: #cbd5e1; font-size: 12px; }
+        .driver-commission.overdue { border-color: #ef4444aa; background: linear-gradient(135deg, #450a0a, #1f1720); box-shadow: 0 0 18px #ef444422; }
+        .driver-commission.overdue strong, .driver-commission.overdue span { color: #fca5a5; }
+        .driver-commission.clear { border-color: #22c55e55; background: linear-gradient(135deg, #052e1688, #0f172a); }
+        .driver-commission.clear strong { color: #86efac; }
+        .waiting-charge { margin: 8px 0; padding: 9px 11px; border: 1px solid #facc1555; border-radius: 9px; background: #451a0333; color: #fde68a; font-weight: 650; }
+        .account-ban-banner { margin-bottom: 14px; padding: 14px 16px; border: 1px solid #ef444477; border-radius: 12px; background: linear-gradient(135deg, #450a0a, #1f1720); color: #fee2e2; box-shadow: 0 10px 28px #02061755; }
+        .account-ban-banner strong { display: block; color: #fecaca; }
+        .account-ban-banner p { margin: 6px 0 0; color: #fca5a5; }
+        #driver-route-map { height: min(52vh, 430px); min-height: 280px; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: #0b1120; }
+        .leaflet-container { background: #0b1120; color: #e2e8f0; font: inherit; }
+        .leaflet-control-zoom a, .leaflet-bar a, .leaflet-bar a:hover {
+            border-color: rgba(148, 163, 184, .24) !important; background: #0f172a !important; color: #f8fafc !important;
+        }
+        .leaflet-control-zoom a:hover, .leaflet-bar a:hover { background: #1e293b !important; color: #38bdf8 !important; }
+        .leaflet-control-attribution { background: rgba(15, 23, 42, .88) !important; color: #cbd5e1 !important; }
+        .leaflet-control-attribution a { color: #7dd3fc !important; }
+        .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: #0f172a; color: #f8fafc; box-shadow: 0 8px 24px #02061788; }
+        .leaflet-popup-content { color: #f8fafc; }
+        .leaflet-popup-close-button { color: #cbd5e1 !important; }
+        .leaflet-tooltip { border: 1px solid rgba(148, 163, 184, .28); background: #0f172a; color: #f8fafc; box-shadow: 0 4px 14px #02061788; }
+        #driver-route-map .leaflet-tile-pane.map-theme-dark img { filter: invert(100%) hue-rotate(180deg) saturate(18%) brightness(84%) contrast(92%); }
+        .map-theme-control { padding: 5px 7px; border: 1px solid rgba(148, 163, 184, .24) !important; border-radius: 9px; background: rgba(15, 23, 42, .94) !important; box-shadow: 0 4px 14px #02061766 !important; }
+        .map-theme-control select { min-height: 28px; padding: 3px 23px 3px 7px; border: 0; border-radius: 5px; background: #0f172a; color: #f8fafc; font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; }
+        .map-theme-control select:focus { outline: 2px solid #38bdf8; outline-offset: 1px; }
+        .driver-map-legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 9px; color: var(--muted); font-size: 12px; }
+        .driver-map-legend span { display: inline-flex; align-items: center; gap: 6px; }
+        .driver-map-dot { width: 9px; height: 9px; border-radius: 50%; }
+        .cancel-dialog-backdrop { position: fixed; inset: 0; z-index: 3000; display: grid; place-items: center; padding: 16px; background: #020617bb; backdrop-filter: blur(4px); }
+        .cancel-dialog { width: min(440px, 100%); padding: 18px; border: 1px solid rgba(148,163,184,.25); border-radius: 14px; background: #0f172a; color: #f8fafc; box-shadow: 0 24px 70px #020617aa; }
+        .cancel-dialog h3 { margin: 0 0 8px; }
+        .cancel-dialog p { color: #94a3b8; font-size: 13px; }
+        .cancel-dialog select, .cancel-dialog textarea { width: 100%; margin-top: 8px; padding: 10px; border: 1px solid rgba(148,163,184,.25); border-radius: 8px; background: #0b1120; color: #f8fafc; }
+        .cancel-dialog textarea { min-height: 84px; resize: vertical; }
+        .cancel-dialog-error { min-height: 18px; color: #fca5a5; font-size: 12px; }
+        .btn.delete-account { background: #991b1b; border: 1px solid #ef444477; color: #fee2e2; }
+        .btn.delete-account:hover { background: #b91c1c; }
+        .account-delete-backdrop { position: fixed; inset: 0; z-index: 4000; display: none; place-items: center; padding: 16px; background: #020617cc; backdrop-filter: blur(5px); }
+        .account-delete-dialog { width: min(460px, 100%); padding: 20px; border: 1px solid #ef444455; border-radius: 14px; background: #0f172a; color: #f8fafc; box-shadow: 0 24px 70px #020617aa; }
+        .account-delete-dialog h2 { margin: 0 0 10px; color: #fee2e2; }
+        .account-delete-dialog p { color: #cbd5e1; line-height: 1.5; }
+        .account-delete-dialog [data-delete-step][hidden] { display: none; }
+        .account-delete-error { min-height: 20px; color: #fca5a5; font-size: 13px; }
+        @keyframes support-ticket-in { from { opacity: 0; transform: translateY(8px); background: #052e16; } to { opacity: 1; transform: translateY(0); background: rgba(30, 41, 59, .88); } }
+        @media (max-width: 600px) {
+            .topbar .row { width: 100%; }
+            .topbar .row .btn { flex: 1; }
+        }
+    </style>
+</head>
+<body>
+<div id="ongo-splash" role="status" aria-label="Загрузка OnGo">
+    <div class="splash-content">
+        <h1 class="splash-logo">OnGo</h1>
+        <p class="splash-tagline">Быстрый заказ такси и логистики</p>
+    </div>
+    <div class="splash-road" aria-hidden="true"></div>
+    <svg class="splash-taxi" viewBox="0 0 160 76" role="img" aria-label="Такси OnGo">
+        <defs>
+            <linearGradient id="splash-car-body" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0" stop-color="#fde047" />
+                <stop offset="1" stop-color="#eab308" />
+            </linearGradient>
+        </defs>
+        <path d="M22 48h8l10-20c2-4 5-6 10-6h42c5 0 8 2 11 6l12 20h15c5 0 8 3 8 8v7H16v-7c0-5 2-8 6-8Z" fill="url(#splash-car-body)" stroke="#fff1a8" stroke-width="2" />
+        <path d="m45 29-8 17h31V27H50c-2 0-4 1-5 2Zm29-2v19h41l-10-17c-1-1-3-2-5-2H74Z" fill="#172338" />
+        <path d="M66 21h29v-7H66z" rx="2" fill="#f8fafc" />
+        <text x="80.5" y="19" fill="#111827" font-size="5" font-weight="800" text-anchor="middle">TAXI</text>
+        <path d="M19 48h-8" stroke="#fff3b0" stroke-linecap="round" stroke-width="4" class="splash-headlight" />
+        <path d="M133 48h7" stroke="#fff3b0" stroke-linecap="round" stroke-width="4" class="splash-headlight" />
+        <circle cx="45" cy="62" r="10" fill="#111827" />
+        <circle cx="45" cy="62" r="4" fill="#cbd5e1" />
+        <circle cx="119" cy="62" r="10" fill="#111827" />
+        <circle cx="119" cy="62" r="4" fill="#cbd5e1" />
+    </svg>
+</div>
+<canvas id="weather-canvas" aria-hidden="true"></canvas>
+<header class="topbar">
+    <div class="brand">🚕 OnGo · Кабинет водителя</div>
+    <div class="row" style="margin:0">
+        <span aria-current="page" style="color:#facc15;font-weight:700">Режим водителя</span>
+        <button class="btn secondary" onclick="switchToPassengerMode()">Режим пассажира</button>
+        <button id="support-open" class="btn secondary" type="button">Поддержка</button>
+    </div>
+    <label class="weather-control" for="weather-mode">
+        Погода
+        <select id="weather-mode" aria-label="Декоративная анимация погоды">
+            <option value="off">Выкл</option>
+            <option value="snow">Снег</option>
+            <option value="rain">Дождь</option>
+        </select>
+    </label>
+</header>
+
+<div id="driver-gate" class="confirm-backdrop" role="dialog" aria-modal="true" aria-labelledby="gate-title">
+    <div class="confirm-card">
+        <strong id="gate-title">Подтверждение 1 из 2</strong>
+        <p id="gate-text">Войти в отдельный режим водителя?</p>
+        <div class="row">
+            <button class="btn success" onclick="confirmDriverEntry()">Да, перейти</button>
+            <button class="btn secondary" onclick="cancelDriverEntry()">Отмена</button>
+        </div>
+    </div>
+</div>
+
+<main id="driver-main" style="display:none">
+    <section id="driver-ban-banner" class="account-ban-banner" role="alert" aria-live="assertive" hidden>
+        <strong>Аккаунт заблокирован администратором</strong>
+        <p id="driver-ban-countdown"></p>
+    </section>
+    <section id="driver-login" class="card">
+        <h2>Профиль водителя</h2>
+        <p class="muted">Подтверди учётные данные и заполни автомобиль и госномер. Профиль водителя будет сохранён отдельно от профиля пассажира.</p>
+        <p id="driver-account-summary" class="muted"></p>
+        <input id="driver-phone" type="hidden" />
+        <input id="driver-name" type="hidden" />
+        <div class="grid">
+            <div><label class="muted" for="driver-password">Подтверди пароль аккаунта</label><input id="driver-password" type="password" minlength="4" autocomplete="current-password" required /></div>
+            <div><label class="muted" for="driver-pin">PIN-код (4 цифры)</label><input id="driver-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" required /></div>
+        </div>
+        <fieldset style="border:0;padding:0;margin:14px 0">
+            <legend><strong>Автомобиль</strong></legend>
+            <p class="muted">Шаг 1 — выбери марку</p>
+            <div id="car-makes" class="row" role="group" aria-label="Марка автомобиля"></div>
+            <div id="car-model-step" hidden>
+                <p class="muted">Шаг 2 — выбери модель</p>
+                <div id="car-models" class="row" role="group" aria-label="Модель автомобиля"></div>
+            </div>
+            <div id="car-year-step" hidden>
+                <label class="muted" for="driver-car-year">Шаг 3 — год выпуска</label>
+                <select id="driver-car-year"><option value="">Выбери год</option></select>
+            </div>
+            <p id="car-preview" class="muted" aria-live="polite">Выбери марку, модель и год автомобиля.</p>
+        </fieldset>
+        <fieldset style="border:0;padding:0;margin:14px 0">
+            <legend><strong>Государственный номер</strong></legend>
+            <label class="muted" for="plate-region">Шаг 1 — код региона</label>
+            <select id="plate-region" required>
+                <option value="">Выбери регион</option>
+            </select>
+            <div class="grid">
+                <div>
+                    <label class="muted" for="plate-digits">Шаг 2 — цифры (1–3)</label>
+                    <input id="plate-digits" type="text" inputmode="numeric" autocomplete="off" maxlength="3" pattern="[0-9]{1,3}" placeholder="Например, 123" required />
+                </div>
+                <div>
+                    <label class="muted" for="plate-letters">Шаг 3 — буквы (до 3)</label>
+                    <input id="plate-letters" type="text" autocomplete="off" maxlength="3" pattern="[A-Za-z]{1,3}" placeholder="1–3 латинские буквы" required />
+                </div>
+            </div>
+            <p id="plate-preview" class="muted" aria-live="polite">Номер: выбери код региона, введи цифры и три буквы.</p>
+        </fieldset>
+        <button id="driver-submit" class="btn" type="button" onclick="loginDriver()">Сохранить профиль и перейти к заказам</button>
+        <button class="btn delete-account" type="button" onclick="openAccountDeleteDialog()">Удалить аккаунт насовсем</button>
+        <p id="login-error" class="muted" role="status"></p>
+    </section>
+
+    <div id="driver-dashboard" style="display:none">
+        <section class="card">
+            <div class="row" style="justify-content:space-between;margin-top:0">
+                <div><h2 id="driver-greeting" style="margin:0 0 6px"></h2><span id="driver-online-state" class="status">Офлайн</span></div>
+                <div class="row" style="margin-top:0">
+                    <button id="online-toggle" class="btn success" onclick="toggleOnline()">Выйти на линию</button>
+                    <button class="btn delete-account" type="button" onclick="openAccountDeleteDialog()">Удалить аккаунт насовсем</button>
+                    <button class="btn secondary" onclick="logoutDriver()">Выйти из аккаунта</button>
+                </div>
+            </div>
+            <div id="driver-commission" class="driver-commission clear" style="margin-top:14px" aria-live="polite">
+                <strong>Комиссия сервиса (10%): <span id="commission-debt-amount">0 сом</span></strong>
+                <span id="commission-debt-status">Задолженности нет</span>
+            </div>
+            <div class="grid" style="margin-top:16px">
+                <div class="metric"><span class="muted">Рейтинг</span><strong id="driver-rating">—</strong><small id="driver-rating-count" class="muted"></small></div>
+                <div class="metric"><span class="muted">Завершено поездок</span><strong id="completed-count">0</strong></div>
+                <div class="metric"><span class="muted">Получено бонусов</span><strong id="bonus-count">0</strong></div>
+            </div>
+        </section>
+
+        <section class="card">
+            <strong>Позиция водителя</strong>
+            <p id="driver-location-status" class="muted" role="status">Позиция определяется автоматически по GPS при выходе на линию и обновляется во время смены.</p>
+            <label class="muted" for="shift-vehicle-type">Транспорт на эту смену</label>
+            <select id="shift-vehicle-type" onchange="document.getElementById('shift-cargo-wrap').style.display=this.value==='TRUCK'?'block':'none'">
+                <option value="CAR">Легковая</option><option value="MINIVAN">Минивэн</option><option value="TRUCK">Грузовой</option>
+            </select>
+            <div id="shift-cargo-wrap" style="display:none;margin-top:8px">
+                <label class="muted" for="shift-cargo-capacity">Грузоподъёмность</label>
+                <select id="shift-cargo-capacity"><option>500 кг</option><option>1 т</option><option>1.5 т</option><option>2 т</option><option>3 т</option></select>
+            </div>
+        </section>
+
+        <section class="card">
+            <strong>Прогресс до следующего бонуса</strong>
+            <p id="bonus-progress-label" class="muted">0 из 10 завершённых поездок</p>
+            <progress id="bonus-progress" max="10" value="0"></progress>
+            <p id="bonus-next" class="muted">До бонуса осталось 10 заказов.</p>
+        </section>
+
+        <section class="card">
+            <div class="row" style="justify-content:space-between;margin-top:0">
+                <strong>Свободные заказы</strong>
+                <button class="btn secondary" onclick="refreshDriverData()">Обновить</button>
+            </div>
+            <div id="available-orders"><p class="muted">Загрузка заказов…</p></div>
+        </section>
+
+        <section class="card">
+            <strong>Мои активные поездки</strong>
+            <div id="active-orders"><p class="muted">Загрузка поездок…</p></div>
+        </section>
+
+        <section id="driver-route-card" class="card" hidden>
+            <strong id="driver-route-title">Маршрут заказа</strong>
+            <p id="driver-route-status" class="muted">Маршрут обновляется по статусу заказа.</p>
+            <div id="driver-route-map" role="img" aria-label="Карта маршрута активного заказа"></div>
+            <div id="driver-map-legend" class="driver-map-legend"></div>
+        </section>
+
+        <section class="card">
+            <strong>Последние поездки</strong>
+            <div id="driver-order-history"><p class="muted">Загрузка истории…</p></div>
+        </section>
+    </div>
+</main>
+
+<div id="account-delete-backdrop" class="account-delete-backdrop" role="dialog" aria-modal="true" aria-labelledby="account-delete-title">
+    <section class="account-delete-dialog">
+        <h2 id="account-delete-title">Удаление аккаунта</h2>
+        <div data-delete-step="1">
+            <p>Ваш аккаунт, профиль и привязанные данные будут удалены навсегда без возможности восстановления. Завершите или отмените активные поездки перед удалением.</p>
+            <div class="row"><button class="btn delete-account" type="button" onclick="advanceAccountDelete(2)">Я понимаю, продолжить</button><button class="btn secondary" type="button" onclick="closeAccountDeleteDialog()">Отмена</button></div>
+        </div>
+        <div data-delete-step="2" hidden>
+            <label for="account-delete-password">Введите текущий пароль аккаунта</label>
+            <input id="account-delete-password" type="password" autocomplete="current-password" />
+            <p id="account-delete-error" class="account-delete-error" role="alert"></p>
+            <div class="row"><button id="account-delete-verify" class="btn delete-account" type="button" onclick="verifyAccountDeletePassword()">Проверить пароль</button><button class="btn secondary" type="button" onclick="closeAccountDeleteDialog()">Отмена</button></div>
+        </div>
+        <div data-delete-step="3" hidden>
+            <p>Вы точно уверены, что хотите удалить аккаунт? Это действие необратимо.</p>
+            <div class="row"><button class="btn delete-account" type="button" onclick="advanceAccountDelete(4)">Точно удалить</button><button class="btn secondary" type="button" onclick="closeAccountDeleteDialog()">Отмена</button></div>
+        </div>
+        <div data-delete-step="4" hidden>
+            <p>Последнее подтверждение: аккаунт будет стёрт насовсем.</p>
+            <p id="account-delete-final-error" class="account-delete-error" role="alert"></p>
+            <div class="row"><button id="account-delete-final" class="btn delete-account" type="button" onclick="deleteCurrentAccount()">Да, удалить навсегда</button><button class="btn secondary" type="button" onclick="closeAccountDeleteDialog()">Отмена</button></div>
+        </div>
+    </section>
+</div>
+
+<div id="gate-cancelled" style="display:none;max-width:600px;margin:50px auto;padding:20px;text-align:center">
+    <h2>Режим водителя не открыт</h2>
+    <p>Вы остались на странице подтверждения.</p>
+    <a href="/">Вернуться на страницу пассажира</a>
+</div>
+
+<div id="support-backdrop" class="support-backdrop" role="dialog" aria-modal="true" aria-labelledby="support-title">
+    <section class="support-card">
+        <div class="row" style="justify-content:space-between;margin-top:0">
+            <h2 id="support-title" style="margin:0">Поддержка</h2>
+            <button id="support-close" class="btn secondary" type="button">Закрыть</button>
+        </div>
+        <p class="muted">Опишите вопрос — мы сохраним обращение в вашем профиле.</p>
+        <form id="support-form">
+            <label for="support-subject">Тема</label>
+            <select id="support-subject" required>
+                <option>Вопрос по заказу / маршруту</option><option>Забытые вещи</option>
+                <option>Оплата / расчёт цены</option><option>Аккаунт / вход</option><option>Другое</option>
+            </select>
+            <label for="support-order-id">Заказ (необязательно)</label>
+            <select id="support-order-id"><option value="">Не привязывать к заказу</option></select>
+            <label for="support-order-details">Детали заказа</label>
+            <textarea id="support-order-details" maxlength="1000" placeholder="Маршрут, класс авто или другие детали"></textarea>
+            <label for="support-message">Сообщение</label>
+            <textarea id="support-message" maxlength="3000" required></textarea>
+            <div class="row"><button id="support-submit" class="btn support-submit" type="submit"><span class="support-spinner" aria-hidden="true"></span><span class="support-check" aria-hidden="true">✓</span><span class="support-submit-label">Отправить</span></button></div>
+        </form>
+        <p id="support-notice" class="muted" role="status"></p>
+        <div class="support-history-head">
+            <h3>Мои обращения</h3>
+            <button id="support-show-all" class="btn secondary" type="button" hidden>Показать все</button>
+        </div>
+        <div id="support-history"><p class="muted">Загрузка…</p></div>
+    </section>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/splash.js"></script>
+<script src="/weather.js"></script>
+<script>
+    const ongoTabId = (() => {
+        let id = sessionStorage.getItem("ongoTabId");
+        const path = window.location.pathname;
+        const navigationType = performance.getEntriesByType("navigation")[0]?.type;
+        if (id && navigationType === "navigate" && sessionStorage.getItem("ongoTabPath") === path) {
+            const previousPrefix = `ongo:${id}:`;
+            const nextId = window.crypto?.randomUUID?.()
+                || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+            Array.from({ length: sessionStorage.length }, (_, index) => sessionStorage.key(index))
+                .filter(key => key?.startsWith(previousPrefix))
+                .forEach(key => {
+                    const value = sessionStorage.getItem(key);
+                    sessionStorage.setItem(`ongo:${nextId}:${key.slice(previousPrefix.length)}`, value);
+                    sessionStorage.removeItem(key);
+                });
+            id = nextId;
+        }
+        if (!id) {
+            id = window.crypto?.randomUUID?.()
+                || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+        }
+        sessionStorage.setItem("ongoTabId", id);
+        sessionStorage.setItem("ongoTabPath", path);
+        return id;
+    })();
+
+    function tabScopedKey(key) {
+        return `ongo:${ongoTabId}:${key}`;
+    }
+
+    ["bishkekTaxiUser", "ongoAuthVerified", "ongoMode", "pendingDriverModeAfterLogin", "driverAccessConfirmed"]
+        .forEach(key => {
+            const scopedKey = tabScopedKey(key);
+            const legacyValue = sessionStorage.getItem(key);
+            if (sessionStorage.getItem(scopedKey) === null && legacyValue !== null) {
+                sessionStorage.setItem(scopedKey, legacyValue);
+            }
+            if (legacyValue !== null) sessionStorage.removeItem(key);
+        });
+
+    let confirmationStep = 0;
+    let driverProfile = null;
+    let driverBanTimer = null;
+    let driverBanRefreshBusy = false;
+    let driverBanActive = false;
+    const driverChatOrderIds = new Set();
+    let driverChatPollTimer = null;
+    let driverChatPollBusy = false;
+    let driverLocationWatchId = null;
+    let driverLocationLastSentAt = 0;
+    let driverLocationLastSent = null;
+    let driverActiveOrders = [];
+    let driverLocationUpdateBusy = false;
+    const driverMapState = {
+        map: null,
+        pickupMarker: null,
+        dropoffMarker: null,
+        driverMarker: null,
+        routeLine: null,
+        movingCarMarker: null,
+        tripAnimationFrame: null,
+        tripRouteCoordinates: null,
+        tripDurationMs: 420_000,
+        tripStartedAtEpochMs: null,
+        tripAnimationKey: "",
+        requestId: 0,
+        routeKey: ""
+    };
+    const DRIVER_FALLBACK_POSITION = { lat: 42.8746, lng: 74.5698 };
+    const userKey = tabScopedKey("bishkekTaxiUser");
+    const verifiedKey = tabScopedKey("ongoAuthVerified");
+    const modeKey = tabScopedKey("ongoMode");
+    const driverEntryConfirmedKey = tabScopedKey("driverAccessConfirmed");
+    const carCatalog = {
+        "Mercedes-Benz": ["A-Class", "C-Class", "E-Class", "S-Class", "CLA", "CLS", "GLA", "GLC", "GLE", "GLS"],
+        Kia: ["K3", "K5", "K7", "K8", "Rio", "Sportage", "Sorento", "K3 (Cerato)"],
+        Toyota: ["Camry", "Corolla", "Prius", "Avalon", "RAV4", "Highlander", "Land Cruiser", "Yaris"],
+        Hyundai: ["Accent", "Elantra", "Sonata", "Tucson", "Santa Fe", "Creta", "Avante"],
+        Chevrolet: ["Cobalt", "Malibu", "Cruze", "Spark", "Tracker", "Equinox"]
+    };
+    let selectedCarMake = "";
+    let selectedCarModel = "";
+    const plateRegion = document.getElementById("plate-region");
+    for (let code = 1; code <= 10; code++) {
+        const value = String(code).padStart(2, "0");
+        plateRegion.add(new Option(value, value));
+    }
+
+    function updatePlatePreview() {
+        const region = plateRegion.value;
+        const digits = document.getElementById("plate-digits").value;
+        const letters = document.getElementById("plate-letters").value;
+        const parts = [region, digits, letters].filter(Boolean);
+        document.getElementById("plate-preview").textContent = parts.length
+            ? `Номер: ${parts.join(" ")}`
+            : "Номер: выбери код региона, введи цифры и три буквы.";
+    }
+
+    plateRegion.addEventListener("change", updatePlatePreview);
+    document.getElementById("plate-digits").addEventListener("input", event => {
+        event.target.value = event.target.value.replace(/\D/g, "").slice(0, 3);
+        updatePlatePreview();
+    });
+    document.getElementById("plate-letters").addEventListener("input", event => {
+        event.target.value = event.target.value.replace(/[^a-z]/gi, "").toUpperCase().slice(0, 3);
+        updatePlatePreview();
+    });
+
+    function renderCarChoices() {
+        const makes = document.getElementById("car-makes");
+        const models = document.getElementById("car-models");
+        makes.innerHTML = Object.keys(carCatalog).map(make =>
+            `<button type="button" class="btn choice-btn" data-car-make="${make}" aria-pressed="${selectedCarMake === make}">${make}</button>`
+        ).join("");
+        models.innerHTML = selectedCarMake ? carCatalog[selectedCarMake].map(model =>
+            `<button type="button" class="btn choice-btn" data-car-model="${model}" aria-pressed="${selectedCarModel === model}">${model}</button>`
+        ).join("") : "";
+        document.getElementById("car-model-step").hidden = !selectedCarMake;
+        document.getElementById("car-year-step").hidden = !selectedCarModel;
+        updateCarPreview();
+    }
+
+    function updateCarPreview() {
+        const year = document.getElementById("driver-car-year").value;
+        const complete = selectedCarMake && selectedCarModel && year;
+        document.getElementById("car-preview").textContent = complete
+            ? `Выбрано: ${selectedCarMake} ${selectedCarModel} · ${year}`
+            : "Выбери марку, модель и год автомобиля.";
+    }
+
+    document.getElementById("car-makes").addEventListener("click", event => {
+        const button = event.target.closest("[data-car-make]");
+        if (!button) return;
+        selectedCarMake = button.dataset.carMake;
+        selectedCarModel = "";
+        document.getElementById("driver-car-year").value = "";
+        renderCarChoices();
+    });
+    document.getElementById("car-models").addEventListener("click", event => {
+        const button = event.target.closest("[data-car-model]");
+        if (!button) return;
+        selectedCarModel = button.dataset.carModel;
+        document.getElementById("driver-car-year").value = "";
+        renderCarChoices();
+    });
+    document.getElementById("driver-car-year").addEventListener("change", updateCarPreview);
+    const carYearSelect = document.getElementById("driver-car-year");
+    for (let year = 2026; year >= 2010; year--) carYearSelect.add(new Option(String(year), String(year)));
+    renderCarChoices();
+
+    function enterConfirmation() {
+        confirmationStep = 1;
+        document.getElementById("driver-gate").style.display = "grid";
+    }
+
+    function confirmDriverEntry() {
+        if (confirmationStep === 1) {
+            confirmationStep = 2;
+            document.getElementById("gate-title").textContent = "Подтверждение 2 из 2";
+            document.getElementById("gate-text").textContent = "Подтверждаете вход и переход к заказам водителя?";
+            return;
+        }
+        sessionStorage.removeItem(driverEntryConfirmedKey);
+        document.getElementById("driver-gate").style.display = "none";
+        document.getElementById("driver-main").style.display = "block";
+        initializeDriverPage();
+    }
+
+    function cancelDriverEntry() {
+        confirmationStep = 0;
+        document.getElementById("driver-gate").style.display = "none";
+        document.getElementById("gate-cancelled").style.display = "block";
+    }
+
+    function getUser() {
+        const raw = sessionStorage.getItem(userKey);
+        if (!raw) return null;
+        try {
+            const user = JSON.parse(raw);
+            if (!user?.phone || sessionStorage.getItem(verifiedKey) !== user.phone) {
+                sessionStorage.removeItem(userKey);
+                return null;
+            }
+            return user;
+        }
+        catch (error) { sessionStorage.removeItem(userKey); return null; }
+    }
+
+    async function apiJson(url, options = {}) {
+        const response = await fetch(url, options);
+        const body = await response.json().catch(() => ({}));
+        if (!response.ok) {
+            const error = new Error(body.error || `HTTP ${response.status}`);
+            error.ban = body.banned ? body : null;
+            error.status = response.status;
+            throw error;
+        }
+        return body;
+    }
+
+    function renderDriverBan(ban) {
+        const banner = document.getElementById("driver-ban-banner");
+        const title = banner.querySelector("strong");
+        const countdown = document.getElementById("driver-ban-countdown");
+        if (driverBanTimer) clearInterval(driverBanTimer);
+        driverBanTimer = null;
+        if (!ban?.banned) {
+            driverBanActive = false;
+            banner.hidden = true;
+            return;
+        }
+        driverBanActive = true;
+        banner.hidden = false;
+        const until = ban.bannedUntil ? Date.parse(ban.bannedUntil) : NaN;
+        const serverTime = ban.serverTime ? Date.parse(ban.serverTime) : Date.now();
+        if (!Number.isFinite(until)) {
+            title.textContent = "Аккаунт заблокирован навсегда";
+            countdown.textContent = "Аккаунт заблокирован навсегда.";
+        } else {
+            const releaseDate = new Date(until).toLocaleString("ru-RU", { dateStyle: "short", timeStyle: "short" });
+            title.textContent = `Аккаунт временно заблокирован до ${releaseDate}`;
+            const remainingAtReceipt = Math.max(0, until - serverTime);
+            const deadline = Date.now() + remainingAtReceipt;
+            const update = () => {
+                const remaining = Math.max(0, deadline - Date.now());
+                if (remaining <= 0) {
+                    countdown.textContent = "Срок блокировки истёк. Проверяем статус…";
+                    clearInterval(driverBanTimer);
+                    driverBanTimer = null;
+                    void refreshDriverBanStatus();
+                    return;
+                }
+                const totalSeconds = Math.ceil(remaining / 1000);
+                const hours = Math.floor(totalSeconds / 3600);
+                const minutes = Math.floor((totalSeconds % 3600) / 60);
+                const seconds = totalSeconds % 60;
+                countdown.textContent = `До разблокировки осталось: ${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+            };
+            update();
+            driverBanTimer = window.setInterval(update, 1000);
+        }
+        const toggle = document.getElementById("online-toggle");
+        if (toggle) {
+            toggle.disabled = true;
+            toggle.title = "Нельзя выйти на линию во время блокировки";
+        }
+        document.querySelectorAll("#available-orders button[onclick^='acceptOrder']").forEach(button => {
+            button.disabled = true;
+            button.textContent = "Аккаунт заблокирован";
+        });
+        if (driverLocationWatchId !== null && navigator.geolocation) {
+            navigator.geolocation.clearWatch(driverLocationWatchId);
+            driverLocationWatchId = null;
+        }
+        if (driverProfile) {
+            driverProfile.online = false;
+            const state = document.getElementById("driver-online-state");
+            if (state) {
+                state.textContent = "Офлайн";
+                state.classList.remove("online");
+            }
+        }
+    }
+
+    async function refreshDriverBanStatus() {
+        if (driverBanRefreshBusy) return;
+        const user = getUser();
+        if (!user?.phone) return;
+        driverBanRefreshBusy = true;
+        try {
+            const status = await apiJson(`/api/auth/account/status?phone=${encodeURIComponent(user.phone)}`, { cache: "no-store" });
+            const wasBanned = driverBanActive;
+            renderDriverBan(status);
+            if (!status.banned && (wasBanned || !driverProfile)) await loadDriverDashboard();
+        } catch (error) {
+            if (error.ban) renderDriverBan(error.ban);
+        } finally {
+            driverBanRefreshBusy = false;
+        }
+    }
+
+    async function initializeDriverPage() {
+        const user = getUser();
+        if (!user || !user.phone) {
+            window.location.replace("/");
+            return;
+        }
+        document.getElementById("driver-phone").value = user.phone;
+        document.getElementById("driver-name").value = user.name || "";
+        document.getElementById("driver-account-summary").textContent = `Аккаунт OnGo: ${user.name || "Пользователь"} · ${user.phone}`;
+        window.setInterval(refreshDriverBanStatus, 30_000);
+        try {
+            await loadDriverDashboard();
+            window.setInterval(renderCommissionDebt, 60_000);
+            window.setInterval(updateWaitingChargeDisplays, 1000);
+        } catch (error) {
+            showLogin(error.message === "HTTP 404" ? "Профиль водителя ещё не заполнен. Укажи автомобиль и госномер." : error.message);
+            if (error.ban) renderDriverBan(error.ban);
+        }
+    }
+
+    function showLogin(message = "") {
+        document.getElementById("driver-login").style.display = "block";
+        document.getElementById("driver-dashboard").style.display = "none";
+        document.getElementById("login-error").textContent = message;
+    }
+
+    async function loginDriver() {
+        const user = getUser();
+        const phone = user?.phone || "";
+        const name = user?.name || "";
+        const password = document.getElementById("driver-password").value;
+        const pin = document.getElementById("driver-pin").value.trim();
+        const carYear = document.getElementById("driver-car-year").value;
+        const plateDigits = document.getElementById("plate-digits").value;
+        const plateLetters = document.getElementById("plate-letters").value;
+        const carPlate = `${plateRegion.value} ${plateDigits} ${plateLetters}`;
+        if (!phone || !name || password.length < 4 || !/^[0-9]{4}$/.test(pin)) {
+            document.getElementById("login-error").textContent = "Подтверди аккаунт: пароль от 4 символов и PIN из 4 цифр.";
+            return;
+        }
+        if (!selectedCarMake || !selectedCarModel || !carYear) {
+            document.getElementById("login-error").textContent = "Выбери марку, модель и год автомобиля.";
+            return;
+        }
+        if (!plateRegion.value || !/^[0-9]{1,3}$/.test(plateDigits) || !/^[A-Z]{1,3}$/.test(plateLetters)) {
+            document.getElementById("login-error").textContent = "Укажи код региона, от 1 до 3 цифр и от 1 до 3 латинских букв госномера.";
+            return;
+        }
+        const carModel = `${selectedCarMake} ${selectedCarModel} · ${carYear}`;
+        const submitButton = document.getElementById("driver-submit");
+        const loginError = document.getElementById("login-error");
+        submitButton.disabled = true;
+        submitButton.textContent = "Сохраняем профиль…";
+        loginError.textContent = "";
+        try {
+            const user = await apiJson("/api/auth/login", {
+                method: "POST", headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ phone, name, password, pin, role: "DRIVER", carModel, carMake: selectedCarMake, carModelName: selectedCarModel, carYear: String(carYear), carPlate, region: plateRegion.value })
+            });
+            sessionStorage.setItem(userKey, JSON.stringify(user));
+            sessionStorage.setItem(verifiedKey, user.phone);
+            const modeAccount = await apiJson("/api/auth/role", {
+                method: "POST", headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ phone, role: "DRIVER" })
+            });
+            sessionStorage.setItem(userKey, JSON.stringify(modeAccount));
+            sessionStorage.setItem(modeKey, "DRIVER");
+            await loadDriverDashboard();
+        } catch (error) {
+            if (error.ban) renderDriverBan(error.ban);
+            loginError.textContent = error.message === "Неверный номер телефона, пароль или код"
+                ? error.message
+                : `Не удалось сохранить профиль: ${error.message || "ошибка запроса"}`;
+        } finally {
+            document.getElementById("driver-password").value = "";
+            document.getElementById("driver-pin").value = "";
+            submitButton.disabled = false;
+            submitButton.textContent = "Сохранить профиль и перейти к заказам";
+        }
+    }
+
+    async function loadDriverDashboard() {
+        const user = getUser();
+        if (!user?.phone) throw new Error("No driver phone");
+        driverProfile = await apiJson(`/api/auth/driver/profile?phone=${encodeURIComponent(user.phone)}`, { cache: "no-store" });
+        const modeAccount = await apiJson("/api/auth/role", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ phone: user.phone, role: "DRIVER" })
+        });
+        sessionStorage.setItem(userKey, JSON.stringify(modeAccount));
+        sessionStorage.setItem(modeKey, "DRIVER");
+        document.getElementById("driver-login").style.display = "none";
+        document.getElementById("driver-dashboard").style.display = "block";
+        renderProfile();
+        await refreshDriverData();
+    }
+
+    function renderProfile() {
+        const p = driverProfile;
+        document.getElementById("shift-vehicle-type").value = p.shiftVehicleType || "CAR";
+        document.getElementById("shift-cargo-wrap").style.display = p.shiftVehicleType === "TRUCK" ? "block" : "none";
+        if (p.shiftCargoCapacity) document.getElementById("shift-cargo-capacity").value = p.shiftCargoCapacity;
+        document.getElementById("driver-greeting").textContent = `${p.name || "Водитель"}${p.carModel ? ` · ${p.carModel}` : ""}${p.carPlate ? ` (${p.carPlate})` : ""}`;
+        const state = document.getElementById("driver-online-state");
+        state.textContent = p.online ? "На линии" : "Офлайн";
+        state.classList.toggle("online", p.online);
+        const toggle = document.getElementById("online-toggle");
+        toggle.disabled = driverBanActive;
+        toggle.textContent = p.online ? "Уйти с линии" : "Выйти на линию";
+        toggle.classList.toggle("success", !p.online);
+        toggle.classList.toggle("secondary", p.online);
+        renderDriverBan(p.banned ? {
+            banned: true,
+            bannedUntil: p.bannedUntil,
+            serverTime: p.serverTime
+        } : null);
+        document.getElementById("driver-rating").textContent = `★ ${Number(p.rating || 0).toFixed(1)} / 5`;
+        document.getElementById("driver-rating-count").textContent = Number(p.ratingCount || 0)
+            ? `${Number(p.ratingCount)} ${Number(p.ratingCount) === 1 ? "оценка" : "оценок"}` : "Пока без оценок";
+        renderCommissionDebt();
+        document.getElementById("completed-count").textContent = p.completedOrders;
+        document.getElementById("bonus-count").textContent = p.bonusesEarned;
+        document.getElementById("bonus-progress-label").textContent = `${p.progressToBonus} из 10 завершённых поездок`;
+        document.getElementById("bonus-progress").value = p.progressToBonus;
+        document.getElementById("bonus-next").textContent = p.ordersUntilBonus === 1
+            ? "До бонуса остался 1 заказ."
+            : `До бонуса осталось ${p.ordersUntilBonus} заказов.`;
+    }
+
+    function formatSom(value) {
+        const amount = Number(value || 0);
+        return Number.isFinite(amount) ? amount.toFixed(2).replace(/\.00$/, "").replace(/(\.\d)0$/, "$1") : "0";
+    }
+
+    function formatWaitingClock(totalSeconds) {
+        const seconds = Math.max(0, Math.floor(totalSeconds));
+        return `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+    }
+
+    function renderWaitingCharge(order) {
+        const charge = Math.max(0, Number(order.waitingCharge || 0));
+        if (order.status === "ARRIVED") {
+            return `<div class="waiting-charge" data-waiting-timer data-arrived-at="${escapeHtml(order.arrivedAt || "")}" data-price="${Number(order.priceSom || 0)}" data-charge="${charge}">Ожидание рассчитывается…</div>`;
+        }
+        if (["IN_PROGRESS", "ON_THE_WAY", "COMPLETED"].includes(order.status) && order.arrivedAt) {
+            const startedAt = Number(order.tripStartedAtEpochMs);
+            const endedAt = startedAt || (order.status === "COMPLETED" ? Date.now() : 0);
+            const elapsed = endedAt ? Math.max(0, Math.floor((endedAt - Date.parse(order.arrivedAt)) / 1000)) : 0;
+            return `<div class="waiting-charge">Ожидание: ${formatWaitingClock(elapsed)} · Доплата: ${formatSom(charge)} сом · Итог: ${formatSom(order.priceSom)} сом</div>`;
+        }
+        return "";
+    }
+
+    function updateWaitingChargeDisplays() {
+        document.querySelectorAll("[data-waiting-timer]").forEach(element => {
+            const arrivedAt = Date.parse(element.dataset.arrivedAt);
+            if (!Number.isFinite(arrivedAt)) {
+                element.textContent = "Время прибытия недоступно · доплата уточняется при старте поездки.";
+                return;
+            }
+            const elapsedSeconds = Math.max(0, Math.floor((Date.now() - arrivedAt) / 1000));
+            const basePrice = Math.max(0, Number(element.dataset.price) || 0);
+            const settledCharge = Math.max(0, Number(element.dataset.charge) || 0);
+            if (elapsedSeconds < 180) {
+                element.textContent = `Бесплатное ожидание: ${formatWaitingClock(180 - elapsedSeconds)} · Итого: ${formatSom(basePrice + settledCharge)} сом`;
+                return;
+            }
+            const paidSeconds = elapsedSeconds - 180;
+            const projectedCharge = Math.floor(paidSeconds / 60) * 5;
+            element.textContent = `Платное ожидание: ${formatWaitingClock(paidSeconds)} (+${formatSom(settledCharge + projectedCharge)} сом · +5 сом/мин) · Итого: ${formatSom(basePrice + settledCharge + projectedCharge)} сом`;
+        });
+    }
+
+    function renderCommissionDebt() {
+        if (!driverProfile) return;
+        const debt = Number(driverProfile.commissionDebt || 0);
+        const widget = document.getElementById("driver-commission");
+        const amount = document.getElementById("commission-debt-amount");
+        const status = document.getElementById("commission-debt-status");
+        const toggle = document.getElementById("online-toggle");
+        amount.textContent = `${formatSom(debt)} сом`;
+        widget.classList.remove("overdue", "clear");
+        if (debt <= 0) {
+            widget.classList.add("clear");
+            status.textContent = "Задолженности нет";
+            toggle.disabled = driverBanActive;
+            toggle.title = driverBanActive ? "Нельзя выйти на линию во время блокировки" : "";
+            return;
+        }
+        const blockAt = driverProfile.commissionBlockAt ? new Date(driverProfile.commissionBlockAt) : null;
+        const deadline = blockAt && Number.isFinite(blockAt.getTime()) ? blockAt.getTime() : null;
+        const remaining = deadline === null ? null : deadline - Date.now();
+        const overdue = remaining !== null && remaining < 0;
+        if (overdue) {
+            widget.classList.add("overdue");
+            status.textContent = "Просрочено более 7 дней · выход на линию заблокирован";
+            toggle.disabled = !driverProfile.online || driverBanActive;
+            toggle.title = driverBanActive ? "Нельзя выйти на линию во время блокировки" : driverProfile.online ? "" : "Погасите комиссию, чтобы выйти на линию";
+        } else if (remaining === null) {
+            status.textContent = "Срок оплаты не определён · погасите комиссию";
+            toggle.disabled = driverBanActive;
+            toggle.title = driverBanActive ? "Нельзя выйти на линию во время блокировки" : "";
+        } else {
+            const hoursRemaining = Math.ceil(remaining / (60 * 60 * 1000));
+            const days = Math.floor(hoursRemaining / 24);
+            const hours = hoursRemaining % 24;
+            status.textContent = `До блокировки: ${days ? `${days} дн. ` : ""}${hours} ч.`;
+            toggle.disabled = driverBanActive;
+            toggle.title = driverBanActive ? "Нельзя выйти на линию во время блокировки" : "";
+        }
+    }
+
+    function validDriverPosition(position) {
+        return position && position.lat !== null && position.lat !== undefined && String(position.lat).trim() !== ""
+            && position.lng !== null && position.lng !== undefined && String(position.lng).trim() !== ""
+            && Number.isFinite(Number(position.lat)) && Number.isFinite(Number(position.lng))
+            && Math.abs(Number(position.lat)) <= 90 && Math.abs(Number(position.lng)) <= 180;
+    }
+
+    function getDriverFallbackPosition(fallbackPosition = null) {
+        if (validDriverPosition(fallbackPosition)) return { lat: Number(fallbackPosition.lat), lng: Number(fallbackPosition.lng) };
+        const savedPosition = { lat: driverProfile?.locationLat, lng: driverProfile?.locationLng };
+        if (validDriverPosition(savedPosition)) return { lat: Number(savedPosition.lat), lng: Number(savedPosition.lng) };
+        return DRIVER_FALLBACK_POSITION;
+    }
+
+    function requestDriverPosition(fallbackPosition = null) {
+        const fallback = getDriverFallbackPosition(fallbackPosition);
+        return new Promise(resolve => {
+            if (!navigator.geolocation) {
+                resolve({ ...fallback, source: "FALLBACK" });
+                return;
+            }
+            navigator.geolocation.getCurrentPosition(position => resolve({
+                lat: position.coords.latitude,
+                lng: position.coords.longitude,
+                source: "GPS"
+            }), () => resolve({ ...fallback, source: "FALLBACK" }), {
+                enableHighAccuracy: true,
+                maximumAge: 0,
+                timeout: 8000
+            });
+        });
+    }
+
+    function driverLocationName(position) {
+        return position.source === "GPS" ? "GPS" : "Резервная позиция";
+    }
+
+    async function saveDriverPosition(user, position) {
+        driverProfile = await apiJson("/api/auth/driver/status", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                phone: user.phone,
+                online: true,
+                locationLat: position.lat,
+                locationLng: position.lng,
+                locationName: driverLocationName(position),
+                vehicleType: driverProfile.shiftVehicleType || "CAR",
+                cargoCapacity: driverProfile.shiftCargoCapacity || ""
+            })
+        });
+        return driverProfile;
+    }
+
+    async function syncDriverPositionToActiveOrders(user, position) {
+        await Promise.all(driverActiveOrders.map(async order => {
+            try {
+                await apiJson(`/api/orders/${order.id}/location`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        phone: user.phone,
+                        latitude: String(position.lat),
+                        longitude: String(position.lng),
+                        locationName: driverLocationName(position)
+                    })
+                });
+            } catch (error) {
+                document.getElementById("driver-location-status").textContent =
+                    `Не удалось обновить позицию в заказе: ${error.message}`;
+            }
+        }));
+        driverActiveOrders = driverActiveOrders.map(order => ({
+            ...order,
+            driverLat: position.lat,
+            driverLng: position.lng,
+            driverLocationName: driverLocationName(position)
+        }));
+        renderDriverMap(driverActiveOrders);
+    }
+
+    async function toggleOnline() {
+        const user = getUser();
+        if (driverBanActive) return;
+        const goingOnline = !driverProfile.online;
+        try {
+            if (goingOnline) {
+                document.getElementById("driver-location-status").textContent = "Определяем позицию по GPS…";
+                const position = await requestDriverPosition();
+                driverProfile = await apiJson("/api/auth/driver/status", {
+                    method: "POST", headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        phone: user.phone, online: true,
+                        vehicleType: document.getElementById("shift-vehicle-type").value,
+                        cargoCapacity: document.getElementById("shift-cargo-capacity").value,
+                        locationLat: position.lat, locationLng: position.lng,
+                        locationName: driverLocationName(position)
+                    })
+                });
+                driverLocationLastSent = { latitude: position.lat, longitude: position.lng };
+                driverLocationLastSentAt = Date.now();
+                await syncDriverPositionToActiveOrders(user, position);
+                document.getElementById("driver-location-status").textContent = position.source === "GPS"
+                    ? "Позиция определена по GPS и будет обновляться автоматически."
+                    : "GPS недоступен. Используется сохранённая позиция или центр Бишкека; обновление GPS продолжится автоматически.";
+            } else {
+                driverProfile = await apiJson("/api/auth/driver/status", {
+                    method: "POST", headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ phone: user.phone, online: false })
+                });
+            }
+            renderProfile();
+            await refreshDriverData();
+        } catch (error) {
+            if (error.ban) renderDriverBan(error.ban);
+            document.getElementById("driver-location-status").textContent = error.message || "Не удалось изменить статус водителя.";
+        }
+    }
+
+    async function switchToPassengerMode() {
+        const user = getUser();
+        if (!user?.phone) { window.location.replace("/"); return; }
+        try {
+            try {
+                const active = await apiJson(`/api/orders/driver/active?phone=${encodeURIComponent(user.phone)}`, { cache: "no-store" });
+                if (active.length) {
+                    alert("Сначала заверши или отмени активную поездку, затем можно перейти в режим пассажира.");
+                    return;
+                }
+            } catch (activeError) {
+                if (activeError.message !== "HTTP 404") throw activeError;
+            }
+            const account = await apiJson("/api/auth/role", {
+                method: "POST", headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ phone: user.phone, role: "PASSENGER" })
+            });
+            sessionStorage.setItem(userKey, JSON.stringify(account));
+            sessionStorage.setItem(modeKey, "PASSENGER");
+            window.location.href = "/";
+        } catch (error) {
+            if (error.ban) renderDriverBan(error.ban);
+            alert(error.message || "Не удалось перейти в режим пассажира.");
+        }
+    }
+
+    function escapeHtml(value) {
+        return String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", "\"":"&quot;", "'":"&#39;" })[c]);
+    }
+
+    function phoneLinkMarkup(phone, label) {
+        const digits = String(phone ?? "").replace(/\D/g, "");
+        if (!digits) return "";
+        const tel = `${String(phone).trim().startsWith("+") ? "+" : ""}${digits}`;
+        return `<a href="tel:${tel}">${escapeHtml(label)}: ${escapeHtml(phone)}</a>`;
+    }
+
+    function cleanAddressLabel(value, fallback) {
+        const raw = String(value ?? "").trim();
+        if (!raw || /^(?:координаты\s*:\s*)?-?\d{1,2}(?:\.\d+)?\s*,\s*-?\d{1,3}(?:\.\d+)?$/i.test(raw)
+                || /-?\d{1,2}\.\d{3,}\s*,\s*-?\d{1,3}\.\d{3,}/.test(raw)) return fallback;
+        const parts = raw.replace(/Кыргызстан|Kyrgyzstan/gi, "").replace(/\b\d{5,6}\b/g, "")
+            .split(",").map(part => part.trim())
+            .filter(part => part && !/^(?:кыргызстан|kyrgyzstan)$/i.test(part)
+                && !/^\d{5,6}$/.test(part)
+                && !/^(?:координаты\s*:\s*)?-?\d{1,2}(?:\.\d+)?\s*,\s*-?\d{1,3}(?:\.\d+)?$/i.test(part)
+                && !/^(?:дом|д\.?|корпус|корп\.?|строение|стр\.?)\s*\d+/i.test(part)
+                && !/^\d+[A-Za-zА-Яа-я]?(?:\/\d+)?$/.test(part));
+        if (!parts.length) return fallback;
+        return (parts.length > 2 || raw.length > 90 ? parts.slice(0, 2) : parts).join(", ").slice(0, 90).trim() || fallback;
+    }
+
+    async function refreshDriverData() {
+        const user = getUser();
+        try {
+            const [available, active, history] = await Promise.all([
+                apiJson("/api/orders/available", { cache: "no-store" }),
+                apiJson(`/api/orders/driver/active?phone=${encodeURIComponent(user.phone)}`, { cache: "no-store" }),
+                apiJson(`/api/orders/history?phone=${encodeURIComponent(user.phone)}`, { cache: "no-store" })
+            ]);
+            renderAvailable(available);
+            renderActive(active);
+            renderDriverOrderHistory(history, user.phone);
+            updateDriverLocationTracking(active, user);
+        } catch (error) {
+            if (error.ban) renderDriverBan(error.ban);
+            document.getElementById("available-orders").innerHTML = `<p class="muted">Не удалось обновить заказы. Проверь подключение к серверу.</p>`;
+            document.getElementById("active-orders").innerHTML = `<p class="muted">Не удалось обновить поездки.</p>`;
+        }
+    }
+
+    function renderDriverOrderHistory(orders, phone) {
+        const target = document.getElementById("driver-order-history");
+        const recent = orders.filter(order => order.driverPhone === phone && ["COMPLETED", "CANCELLED"].includes(order.status)).slice(0, 10);
+        if (!recent.length) {
+            target.innerHTML = '<p class="muted">Завершённых поездок пока нет.</p>';
+            return;
+        }
+        target.innerHTML = recent.map(order => `
+            <article class="order-item">
+                <strong>Заказ #${order.id} · ${escapeHtml(driverOrderStatusLabel(order.status))}</strong>
+                <p class="muted">Пассажир: ${escapeHtml(order.passengerName || "—")}</p>
+                ${order.passengerPhone ? `<p class="muted">${phoneLinkMarkup(order.passengerPhone, "Позвонить пассажиру")}</p>` : ""}
+                <p class="muted">Точка А: ${escapeHtml(cleanAddressLabel(order.fromAddress, order.fromZone || "Точка А"))} → Точка Б: ${escapeHtml(cleanAddressLabel(order.toAddress, order.toZone || "Точка Б"))}</p>
+                ${order.status === "COMPLETED" ? `<p class="muted">Сумма: ${formatSom(order.priceSom)} сом${Number(order.waitingCharge || 0) ? ` · Ожидание: +${formatSom(order.waitingCharge)} сом` : ""}${order.commissionAmount != null ? ` · Комиссия 10%: ${formatSom(order.commissionAmount)} сом` : ""}</p>` : ""}
+                ${renderWaitingCharge(order)}
+                ${order.status === "CANCELLED" ? `<p class="muted">Отменён ${escapeHtml(cancelledByLabel(order.cancelledBy))}${order.cancelReason ? ` · Причина: ${escapeHtml(order.cancelReason)}` : ""}</p>` : ""}
+            </article>`).join("");
+    }
+
+    function cancelledByLabel(actor) {
+        return ({ PASSENGER: "пассажиром", DRIVER: "водителем", ADMIN: "администратором" })[actor] || "—";
+    }
+
+    function updateDriverLocationTracking(activeOrders, user) {
+        driverActiveOrders = activeOrders.filter(order =>
+            ["ACCEPTED", "ARRIVED", "IN_PROGRESS", "ON_THE_WAY"].includes(order.status));
+        if (!driverProfile?.online || !navigator.geolocation) {
+            if (driverLocationWatchId !== null && navigator.geolocation) {
+                navigator.geolocation.clearWatch(driverLocationWatchId);
+            }
+            driverLocationWatchId = null;
+            driverLocationLastSent = null;
+            driverLocationLastSentAt = 0;
+            return;
+        }
+        if (driverLocationWatchId !== null) return;
+
+        driverLocationWatchId = navigator.geolocation.watchPosition(async position => {
+            const latitude = position.coords.latitude;
+            const longitude = position.coords.longitude;
+            const now = Date.now();
+            if (driverLocationUpdateBusy) return;
+            if (driverLocationLastSent && now - driverLocationLastSentAt < 5000
+                    && driverDistanceKm(driverLocationLastSent.latitude, driverLocationLastSent.longitude, latitude, longitude) < 0.025) {
+                return;
+            }
+            driverLocationLastSent = { latitude, longitude };
+            driverLocationLastSentAt = now;
+            driverLocationUpdateBusy = true;
+            const positionUpdate = { lat: latitude, lng: longitude, source: "GPS" };
+            try {
+                await saveDriverPosition(user, positionUpdate);
+                document.getElementById("driver-location-status").textContent = "Позиция обновляется автоматически по GPS.";
+            } catch (error) {
+                document.getElementById("driver-location-status").textContent = `Не удалось сохранить позицию GPS: ${error.message}`;
+            }
+            await syncDriverPositionToActiveOrders(user, positionUpdate);
+            driverLocationUpdateBusy = false;
+        }, () => {
+            document.getElementById("driver-location-status").textContent = "GPS недоступен. Используется последняя сохранённая позиция; отслеживание продолжится автоматически.";
+        }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 });
+    }
+
+    function driverDistanceKm(lat1, lng1, lat2, lng2) {
+        const radians = value => value * Math.PI / 180;
+        const dLat = radians(lat2 - lat1);
+        const dLng = radians(lng2 - lng1);
+        const a = Math.sin(dLat / 2) ** 2 + Math.cos(radians(lat1)) * Math.cos(radians(lat2))
+            * Math.sin(dLng / 2) ** 2;
+        return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function renderAvailable(orders) {
+        const target = document.getElementById("available-orders");
+        orders = orders.filter(o => (o.vehicleType || "CAR") === (driverProfile.shiftVehicleType || "CAR")
+            && ((o.vehicleType || "CAR") !== "TRUCK" || o.cargoCapacity === driverProfile.shiftCargoCapacity));
+        if (!orders.length) { target.innerHTML = `<p class="muted">Свободных заказов пока нет.</p>`; return; }
+        target.innerHTML = orders.map(o => `
+            <article class="order-item">
+                <strong>Заказ #${o.id} · ${escapeHtml(o.tariff || "Эконом")}</strong>
+                <p class="muted">Транспорт: ${escapeHtml(({CAR:"Легковая",MINIVAN:"Минивэн",TRUCK:"Грузовой"})[o.vehicleType] || "Легковая")}${o.cargoCapacity ? ` · ${escapeHtml(o.cargoCapacity)}` : ""}</p>
+                <p class="muted">${o.tripType === "INTERCITY" ? `Межгород · ${escapeHtml(o.zoneDirection || `${o.fromZone || "Другой город / Пригород"} → ${o.toZone || "Другой город / Пригород"}`)} · ${o.bookingFormat === "WHOLE_CAR" ? "Весь салон (4 места)" : `За ${Number(o.seatCount || 1)} ${Number(o.seatCount || 1) === 1 ? "место" : "места"}`}` : "Город"} · ${Number(o.priceSom || 0)} сом${o.cargoLoader ? " · заказ с грузчиком" : ""}</p>
+                <p class="muted">Маршрут: Бишкек — Бишкек</p>
+                ${o.tripType === "INTERCITY" ? `<p class="muted">Зоны: ${escapeHtml(o.zoneDirection || `${o.fromZone || "Другой город / Пригород"} → ${o.toZone || "Другой город / Пригород"}`)}</p>` : ""}
+                <p class="muted">${o.tripType === "INTERCITY" ? `Межгород · ${o.bookingFormat === "WHOLE_CAR" ? "Весь салон (4 места)" : `За ${Number(o.seatCount || 1)} ${Number(o.seatCount || 1) === 1 ? "место" : "места"}`} · ${Number(o.priceSom || 0)} сом` : "Город"}</p>
+                <p class="muted">${Number(o.distanceKm || 0).toFixed(1)} км · ориентировочно ${Number(o.priceSom || 0)} сом</p>
+                <button class="btn success" onclick="acceptOrder(${o.id})" ${driverProfile.online && !driverBanActive ? "" : "disabled"}>${driverBanActive ? "Аккаунт заблокирован" : driverProfile.online ? "Принять заказ" : "Выйди на линию, чтобы принимать"}</button>
+            </article>`).join("");
+    }
+
+    function validMapPoint(lat, lng) {
+        return lat !== null && lat !== undefined && String(lat).trim() !== ""
+            && lng !== null && lng !== undefined && String(lng).trim() !== ""
+            && Number.isFinite(Number(lat)) && Number.isFinite(Number(lng))
+            && Math.abs(Number(lat)) <= 90 && Math.abs(Number(lng)) <= 180;
+    }
+
+    function driverOrderPoint(lat, lng) {
+        return validMapPoint(lat, lng) ? [Number(lat), Number(lng)] : null;
+    }
+
+    function initializeDriverMap() {
+        if (driverMapState.map || !window.L) return driverMapState.map;
+        const mapElement = document.getElementById("driver-route-map");
+        driverMapState.map = L.map(mapElement).setView([DRIVER_FALLBACK_POSITION.lat, DRIVER_FALLBACK_POSITION.lng], 13);
+        const map = driverMapState.map;
+        const mapThemeStorageKey = "ongoMapTheme";
+        const mapThemes = {
+            dark: {
+                label: "Тёмная",
+                url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+                attribution: "&copy; OpenStreetMap contributors",
+                maxZoom: 19
+            },
+            normal: {
+                label: "Обычная",
+                url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+                attribution: "&copy; OpenStreetMap contributors",
+                maxZoom: 19
+            },
+            terrain: {
+                label: "Рельеф",
+                url: "https://tile.opentopomap.org/{z}/{x}/{y}.png",
+                attribution: "Map data: &copy; OpenStreetMap contributors, SRTM | Map style: &copy; OpenTopoMap (CC-BY-SA)",
+                maxZoom: 17
+            },
+            satellite: {
+                label: "Спутник",
+                url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+                attribution: "Tiles &copy; Esri",
+                maxZoom: 19
+            }
+        };
+        let mapTheme = "dark";
+        try {
+            const savedMapTheme = localStorage.getItem(mapThemeStorageKey);
+            if (Object.prototype.hasOwnProperty.call(mapThemes, savedMapTheme)) mapTheme = savedMapTheme;
+        } catch (error) {
+            console.warn("Не удалось прочитать тему карты из localStorage.", error);
+        }
+        let baseTileLayer = null;
+        const tilePane = map.getPane("tilePane");
+        const applyMapTheme = theme => {
+            if (!Object.prototype.hasOwnProperty.call(mapThemes, theme)) return;
+            mapTheme = theme;
+            if (baseTileLayer) map.removeLayer(baseTileLayer);
+            const settings = mapThemes[theme];
+            baseTileLayer = L.tileLayer(settings.url, {
+                attribution: settings.attribution,
+                maxZoom: settings.maxZoom,
+                crossOrigin: true
+            }).addTo(map);
+            tilePane.classList.toggle("map-theme-dark", theme === "dark");
+            try {
+                localStorage.setItem(mapThemeStorageKey, theme);
+            } catch (error) {
+                console.warn("Не удалось сохранить тему карты в localStorage.", error);
+            }
+        };
+        const mapThemeControl = L.control({ position: "topright" });
+        mapThemeControl.onAdd = () => {
+            const container = L.DomUtil.create("div", "leaflet-control map-theme-control");
+            const select = L.DomUtil.create("select", "", container);
+            select.setAttribute("aria-label", "Тема карты");
+            select.title = "Тема карты";
+            Object.entries(mapThemes).forEach(([value, settings]) => {
+                const option = document.createElement("option");
+                option.value = value;
+                option.textContent = settings.label;
+                select.append(option);
+            });
+            select.value = mapTheme;
+            L.DomEvent.disableClickPropagation(container);
+            L.DomEvent.disableScrollPropagation(container);
+            L.DomEvent.on(select, "change", () => applyMapTheme(select.value));
+            return container;
+        };
+        mapThemeControl.addTo(map);
+        applyMapTheme(mapTheme);
+        return driverMapState.map;
+    }
+
+    function clearDriverMapLayers() {
+        const map = driverMapState.map;
+        if (driverMapState.tripAnimationFrame !== null) {
+            cancelAnimationFrame(driverMapState.tripAnimationFrame);
+            driverMapState.tripAnimationFrame = null;
+        }
+        [driverMapState.pickupMarker, driverMapState.dropoffMarker, driverMapState.driverMarker, driverMapState.routeLine]
+            .forEach(layer => { if (layer && map?.hasLayer(layer)) map.removeLayer(layer); });
+        if (driverMapState.movingCarMarker && map?.hasLayer(driverMapState.movingCarMarker)) map.removeLayer(driverMapState.movingCarMarker);
+        driverMapState.pickupMarker = null;
+        driverMapState.dropoffMarker = null;
+        driverMapState.driverMarker = null;
+        driverMapState.routeLine = null;
+        driverMapState.movingCarMarker = null;
+        driverMapState.tripRouteCoordinates = null;
+        driverMapState.tripAnimationKey = "";
+    }
+
+    function addDriverMapMarker(point, label, color) {
+        const marker = L.circleMarker(point, {
+            radius: 9,
+            color: "#f8fafc",
+            weight: 3,
+            fillColor: color,
+            fillOpacity: 1
+        }).addTo(driverMapState.map);
+        marker.bindTooltip(label, { direction: "top", offset: [0, -8] });
+        return marker;
+    }
+
+    function pointAlongRoute(route, progress) {
+        const points = route.map(point => [Number(point[0]), Number(point[1])])
+            .filter(point => Number.isFinite(point[0]) && Number.isFinite(point[1]));
+        if (points.length < 2) return null;
+        const segments = [];
+        let totalDistance = 0;
+        for (let index = 0; index < points.length - 1; index++) {
+            const length = driverDistanceKm(points[index][0], points[index][1], points[index + 1][0], points[index + 1][1]) * 1000;
+            segments.push(length);
+            totalDistance += length;
+        }
+        if (!totalDistance) return null;
+        let remainingDistance = totalDistance * Math.min(1, Math.max(0, progress));
+        for (let index = 0; index < segments.length; index++) {
+            if (remainingDistance <= segments[index] || index === segments.length - 1) {
+                const fraction = segments[index] ? Math.min(1, remainingDistance / segments[index]) : 1;
+                const start = points[index];
+                const end = points[index + 1];
+                const current = [start[0] + (end[0] - start[0]) * fraction, start[1] + (end[1] - start[1]) * fraction];
+                const remainder = [current, ...points.slice(index + 1)];
+                const bearing = Math.atan2(end[1] - start[1], end[0] - start[0]) * 180 / Math.PI;
+                return { current, remainder, bearing, destination: points[points.length - 1] };
+            }
+            remainingDistance -= segments[index];
+        }
+        return null;
+    }
+
+    function animateDriverTrip(order, routeCoordinates, durationMs) {
+        const route = routeCoordinates?.length > 1 ? routeCoordinates : null;
+        if (!route || !driverMapState.routeLine) return;
+        const tripKey = `${order.id}:${order.tripStartedAtEpochMs || order.status}`;
+        if (driverMapState.tripAnimationFrame !== null) {
+            cancelAnimationFrame(driverMapState.tripAnimationFrame);
+            driverMapState.tripAnimationFrame = null;
+        }
+        const previousTripKey = driverMapState.tripAnimationKey;
+        driverMapState.tripAnimationKey = tripKey;
+        driverMapState.tripRouteCoordinates = route;
+        driverMapState.tripDurationMs = Number.isFinite(durationMs) && durationMs > 0 ? durationMs : 420_000;
+        driverMapState.tripStartedAtEpochMs = Number(order.tripStartedAtEpochMs)
+            || (previousTripKey === tripKey && driverMapState.tripStartedAtEpochMs) || Date.now();
+        if (!driverMapState.movingCarMarker) {
+            const icon = L.divIcon({
+                className: "driver-moving-car-marker",
+                html: '<span class="moving-car-glyph" style="display:grid;place-items:center;width:30px;height:30px;border:2px solid #bae6fd;border-radius:50%;background:#0f172a;color:#f8fafc;font-size:17px;box-shadow:0 2px 12px #020617aa">🚗</span>',
+                iconSize: [30, 30],
+                iconAnchor: [15, 15]
+            });
+            driverMapState.movingCarMarker = L.marker(route[0], { icon, zIndexOffset: 1500 }).addTo(driverMapState.map)
+                .bindTooltip("Ваше положение на маршруте");
+        }
+
+        const frame = () => {
+            if (driverMapState.tripAnimationKey !== tripKey || !driverMapState.tripRouteCoordinates) return;
+            const progress = Math.min(1, Math.max(0, (Date.now() - driverMapState.tripStartedAtEpochMs) / driverMapState.tripDurationMs));
+            const position = pointAlongRoute(driverMapState.tripRouteCoordinates, progress);
+            if (!position) return;
+            driverMapState.movingCarMarker.setLatLng(position.current);
+            const glyph = driverMapState.movingCarMarker.getElement()?.querySelector(".moving-car-glyph");
+            if (glyph) glyph.style.transform = `rotate(${position.bearing}deg)`;
+            driverMapState.routeLine.setLatLngs(progress >= 1 ? [] : position.remainder);
+            if (progress < 1) driverMapState.tripAnimationFrame = requestAnimationFrame(frame);
+            else driverMapState.tripAnimationFrame = null;
+        };
+        frame();
+    }
+
+    async function renderDriverMap(orders) {
+        const card = document.getElementById("driver-route-card");
+        const statusText = document.getElementById("driver-route-status");
+        const title = document.getElementById("driver-route-title");
+        const legend = document.getElementById("driver-map-legend");
+        const stages = new Set(["ACCEPTED", "ARRIVED", "IN_PROGRESS", "ON_THE_WAY"]);
+        const order = orders.find(item => stages.has(item.status));
+        if (!order) {
+            card.hidden = true;
+            driverMapState.requestId++;
+            driverMapState.routeKey = "";
+            driverMapState.tripAnimationKey = "";
+            if (driverMapState.tripAnimationFrame !== null) cancelAnimationFrame(driverMapState.tripAnimationFrame);
+            driverMapState.tripAnimationFrame = null;
+            clearDriverMapLayers();
+            return;
+        }
+
+        card.hidden = false;
+        const map = initializeDriverMap();
+        if (!map) {
+            statusText.textContent = "Карта недоступна: библиотека карт не загрузилась.";
+            return;
+        }
+
+        const pickup = driverOrderPoint(order.fromLat, order.fromLng);
+        const dropoff = driverOrderPoint(order.toLat, order.toLng);
+        const driverPosition = driverOrderPoint(order.driverLat, order.driverLng)
+            || driverOrderPoint(driverProfile?.locationLat, driverProfile?.locationLng)
+            || [DRIVER_FALLBACK_POSITION.lat, DRIVER_FALLBACK_POSITION.lng];
+        if (!pickup) {
+            statusText.textContent = "Не удалось определить координаты точки подачи.";
+            return;
+        }
+
+        const isPickupLeg = order.status === "ACCEPTED";
+        const isWaiting = order.status === "ARRIVED";
+        const isTripLeg = order.status === "IN_PROGRESS" || order.status === "ON_THE_WAY";
+        const routeStart = isPickupLeg ? driverPosition : pickup;
+        const routeEnd = isPickupLeg ? pickup : dropoff;
+        const routeKey = `${order.id}:${order.status}:${routeStart.join(",")}:${routeEnd?.join(",") || "none"}`;
+        if (routeKey === driverMapState.routeKey) {
+            requestAnimationFrame(() => map.invalidateSize());
+            return;
+        }
+
+        driverMapState.routeKey = routeKey;
+        const requestId = ++driverMapState.requestId;
+        clearDriverMapLayers();
+        driverMapState.pickupMarker = addDriverMapMarker(pickup, "Точка А · подача", "#facc15");
+        if (isPickupLeg) {
+            driverMapState.driverMarker = addDriverMapMarker(driverPosition, "Позиция водителя", "#38bdf8");
+            title.textContent = `Заказ #${order.id} · подача к пассажиру`;
+            statusText.textContent = "Маршрут от вашей текущей позиции до точки А.";
+            legend.innerHTML = '<span><i class="driver-map-dot" style="background:#38bdf8"></i>Водитель</span><span><i class="driver-map-dot" style="background:#facc15"></i>Точка А · подача</span>';
+            driverMapState.routeLine = L.polyline([routeStart, routeEnd], { color: "#38bdf8", weight: 5, opacity: .9 }).addTo(map);
+        } else if (isWaiting) {
+            title.textContent = `Заказ #${order.id} · ожидание пассажира`;
+            statusText.textContent = "Вы на месте у точки подачи. На карте показана только точка А.";
+            legend.innerHTML = '<span><i class="driver-map-dot" style="background:#facc15"></i>Точка А · место ожидания</span>';
+        } else if (isTripLeg && dropoff) {
+            driverMapState.dropoffMarker = addDriverMapMarker(dropoff, "Точка Б · назначение", "#22c55e");
+            title.textContent = `Заказ #${order.id} · маршрут поездки`;
+            statusText.textContent = "Поездка началась: машина движется к точке Б, пройденный путь исчезает.";
+            legend.innerHTML = '<span><i class="driver-map-dot" style="background:#facc15"></i>Точка А · отправление</span><span><i class="driver-map-dot" style="background:#22c55e"></i>Точка Б · назначение</span>';
+            driverMapState.routeLine = L.polyline([routeStart, routeEnd], { color: "#38bdf8", weight: 5, opacity: .95 }).addTo(map);
+        }
+
+        const visiblePoints = isPickupLeg ? [routeStart, routeEnd] : isTripLeg && dropoff ? [pickup, dropoff] : [pickup];
+        if (visiblePoints.length > 1) map.fitBounds(L.latLngBounds(visiblePoints), { padding: [28, 28], maxZoom: 15 });
+        else map.setView(pickup, 16);
+        requestAnimationFrame(() => map.invalidateSize());
+
+        if ((isPickupLeg || isTripLeg) && routeEnd) {
+            if (isTripLeg) animateDriverTrip(order, [routeStart, routeEnd], 420_000);
+            try {
+                const url = `https://router.project-osrm.org/route/v1/driving/${routeStart[1]},${routeStart[0]};${routeEnd[1]},${routeEnd[0]}?overview=full&geometries=geojson`;
+                const response = await fetch(url);
+                if (!response.ok) throw new Error(`OSRM HTTP ${response.status}`);
+                const data = await response.json();
+                const coordinates = data.routes?.[0]?.geometry?.coordinates;
+                if (!coordinates?.length || requestId !== driverMapState.requestId) return;
+                const routeCoordinates = coordinates.map(([lng, lat]) => [lat, lng]);
+                const color = "#38bdf8";
+                if (driverMapState.routeLine && map.hasLayer(driverMapState.routeLine)) map.removeLayer(driverMapState.routeLine);
+                driverMapState.routeLine = L.polyline(routeCoordinates, {
+                    color, weight: 5, opacity: .95
+                }).addTo(map);
+                if (isTripLeg) {
+                    animateDriverTrip(order, routeCoordinates, Number(data.routes[0].duration) * 1000 || 420_000);
+                }
+            } catch (error) {
+                if (requestId === driverMapState.requestId) {
+                    statusText.textContent += " Показана прямая линия: дорожный маршрут временно недоступен.";
+                }
+            }
+        }
+    }
+
+    function renderActive(orders) {
+        const target = document.getElementById("active-orders");
+        driverChatOrderIds.clear();
+        if (!orders.length) {
+            target.innerHTML = '<p class="muted">Активных поездок нет.</p>';
+            renderDriverMap([]);
+            if (driverChatPollTimer) clearInterval(driverChatPollTimer);
+            driverChatPollTimer = null;
+            return;
+        }
+        driverActiveOrders = orders;
+        renderDriverMap(orders);
+        orders.forEach(order => driverChatOrderIds.add(Number(order.id)));
+        target.innerHTML = orders.map(o => `
+            <article class="order-item" id="driver-active-order-${o.id}" data-order-status="${escapeHtml(o.status)}">
+                <strong>Заказ #${o.id} · <span id="driver-active-status-${o.id}">${escapeHtml(driverOrderStatusLabel(o.status))}</span></strong>
+                <p class="muted">Пассажир: ${escapeHtml(o.passengerName || "—")}${o.passengerPhone ? ` · ${phoneLinkMarkup(o.passengerPhone, "Позвонить пассажиру")}` : ""}</p>
+                <p class="muted">Точка А: ${escapeHtml(cleanAddressLabel(o.fromAddress, o.fromZone || "Точка А"))}</p>
+                <p class="muted">Точка Б: ${escapeHtml(cleanAddressLabel(o.toAddress, o.toZone || "Точка Б"))}</p>
+                ${renderWaitingCharge(o)}
+                ${o.status === "IN_PROGRESS" || o.status === "ON_THE_WAY" ? `<p class="muted">Итоговая стоимость: ${formatSom(o.priceSom)} сом${Number(o.waitingCharge || 0) ? ` · ожидание +${formatSom(o.waitingCharge)} сом` : ""}</p>` : ""}
+                ${o.status === "ACCEPTED" ? `<p class="pickup-eta">До точки А примерно ${Math.max(2, Number(o.estimatedPickupMinutes || 2))} мин · позиция выезда: ${escapeHtml(o.driverLocationName || "на линии")}</p>` : ""}
+                <section class="chat-panel" aria-label="Чат заказа ${o.id}">
+                    <strong>Чат с пассажиром</strong>
+                    <div class="chat-messages" id="chat-messages-driver-chat-${o.id}" aria-live="polite"><span class="muted">Загрузка сообщений…</span></div>
+                    <div class="row" style="margin-top:0">
+                        <button class="btn secondary" type="button" onclick="sendDriverQuickMessage(${o.id}, 'Подъезжаю')">Подъезжаю</button>
+                        <button class="btn secondary" type="button" onclick="sendDriverQuickMessage(${o.id}, 'Уже выхожу')">Уже выхожу</button>
+                    </div>
+                    <div class="chat-compose" style="margin-top:7px">
+                        <input id="chat-input-driver-chat-${o.id}" maxlength="1000" placeholder="Сообщение пассажиру" onkeydown="if(event.key==='Enter'){event.preventDefault();sendDriverChatMessage(${o.id});}" />
+                        <button class="btn" type="button" onclick="sendDriverChatMessage(${o.id})">Отправить</button>
+                    </div>
+                </section>
+                <div class="row driver-order-actions">${orderStageActions(o)}</div>
+            </article>`).join("");
+        if (!driverChatPollTimer) driverChatPollTimer = setInterval(pollDriverChats, 2500);
+        pollDriverChats();
+    }
+
+    function orderStageActions(order) {
+        let primary = "";
+        if (order.status === "ACCEPTED") primary = `<button class="btn success" onclick="markArrived(${order.id}, this)">Я на месте / Ожидаю</button>`;
+        else if (order.status === "ARRIVED") primary = `<button class="btn success" onclick="startTrip(${order.id}, this)">Начать поездку</button>`;
+        else if (order.status === "IN_PROGRESS" || order.status === "ON_THE_WAY") primary = `<button class="btn success" onclick="completeOrder(${order.id}, this)">Завершить поездку</button>`;
+        return `${primary}<button class="btn danger" onclick="cancelOrder(${order.id}, this)">Отменить с причиной</button>`;
+    }
+
+    function requestCancellationReason(title = "Отмена заказа") {
+        return new Promise(resolve => {
+            const backdrop = document.createElement("div");
+            backdrop.className = "cancel-dialog-backdrop";
+            backdrop.innerHTML = `<section class="cancel-dialog" role="dialog" aria-modal="true" aria-labelledby="cancel-dialog-title">
+                <h3 id="cancel-dialog-title">${title}</h3>
+                <p>Выберите причину или укажите свою. Причина будет сохранена в заказе.</p>
+                <select class="cancel-reason-choice" aria-label="Быстрая причина отмены">
+                    <option value="">Выберите причину</option>
+                    <option>Изменились планы</option><option>Долго ждать</option>
+                    <option>Проблема с маршрутом</option><option>Пассажир/водитель не отвечает</option>
+                    <option>Другая причина</option>
+                </select>
+                <textarea class="cancel-reason-custom" maxlength="500" placeholder="Своя причина (обязательно, если не выбрана выше)"></textarea>
+                <div class="cancel-dialog-error" role="status"></div>
+                <div class="row"><button class="btn danger cancel-dialog-submit" type="button">Подтвердить отмену</button><button class="btn secondary cancel-dialog-close" type="button">Назад</button></div>
+            </section>`;
+            const choice = backdrop.querySelector(".cancel-reason-choice");
+            const custom = backdrop.querySelector(".cancel-reason-custom");
+            const error = backdrop.querySelector(".cancel-dialog-error");
+            const onKeyDown = event => {
+                if (event.key === "Escape" && backdrop.isConnected) finish(null);
+            };
+            const finish = value => {
+                document.removeEventListener("keydown", onKeyDown);
+                backdrop.remove();
+                resolve(value);
+            };
+            choice.addEventListener("change", () => {
+                if (choice.value === "Другая причина") custom.focus();
+            });
+            backdrop.querySelector(".cancel-dialog-submit").addEventListener("click", () => {
+                const reason = custom.value.trim() || (choice.value && choice.value !== "Другая причина" ? choice.value : "");
+                if (!reason) {
+                    error.textContent = "Выберите или укажите причину отмены.";
+                    custom.focus();
+                    return;
+                }
+                finish(reason);
+            });
+            backdrop.querySelector(".cancel-dialog-close").addEventListener("click", () => finish(null));
+            backdrop.addEventListener("click", event => {
+                if (event.target === backdrop) finish(null);
+            });
+            document.addEventListener("keydown", onKeyDown);
+            document.body.append(backdrop);
+            choice.focus();
+        });
+    }
+
+    function driverOrderStatusLabel(status) {
+        return ({ ACCEPTED: "Принят · еду к точке А", ARRIVED: "Подъехал · жду пассажира", IN_PROGRESS: "Поездка началась", ON_THE_WAY: "В пути", COMPLETED: "Завершён", CANCELLED: "Отменён" })[status] || status;
+    }
+
+    async function loadDriverChat(orderId) {
+        const messagesBox = document.getElementById(`chat-messages-driver-chat-${orderId}`);
+        const user = getUser();
+        if (!messagesBox || !user?.phone) return;
+        try {
+            const messages = await apiJson(`/api/orders/${orderId}/chat?phone=${encodeURIComponent(user.phone)}`, { cache: "no-store" });
+            messagesBox.innerHTML = messages.length ? messages.map(message => {
+                const mine = message.senderRole === "DRIVER";
+                const time = message.createdAt ? new Date(message.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+                return `<div class="chat-message${mine ? " mine" : ""}"><strong>${escapeHtml(message.senderName || "Участник")}</strong><div>${escapeHtml(message.text)}</div><small class="muted">${escapeHtml(time)}</small></div>`;
+            }).join("") : '<span class="muted">Сообщений пока нет.</span>';
+            messagesBox.scrollTop = messagesBox.scrollHeight;
+        } catch (error) {
+            messagesBox.innerHTML = '<span class="muted">Не удалось загрузить чат. Повторим автоматически.</span>';
+        }
+    }
+
+    async function sendDriverChatMessage(orderId, quickText = "") {
+        const user = getUser();
+        const input = document.getElementById(`chat-input-driver-chat-${orderId}`);
+        const text = (quickText || input?.value || "").trim();
+        if (!user?.phone || !text) return;
+        try {
+            await apiJson(`/api/orders/${orderId}/chat`, {
+                method: "POST", headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ phone: user.phone, senderRole: "DRIVER", text })
+            });
+            if (input && !quickText) input.value = "";
+            await loadDriverChat(orderId);
+        } catch (error) {
+            if (input) input.placeholder = error.message || "Чат закрыт";
+        }
+    }
+
+    function sendDriverQuickMessage(orderId, text) {
+        return sendDriverChatMessage(orderId, text);
+    }
+
+    async function pollDriverChats() {
+        if (driverChatPollBusy) return;
+        driverChatPollBusy = true;
+        try {
+            for (const orderId of [...driverChatOrderIds]) {
+                try {
+                    const response = await fetch(`/api/orders/${orderId}`, { cache: "no-store" });
+                    if (!response.ok) continue;
+                    const order = await response.json();
+                    const card = document.getElementById(`driver-active-order-${orderId}`);
+                    if (card && card.dataset.orderStatus !== order.status) {
+                        card.dataset.orderStatus = order.status;
+                        const status = document.getElementById(`driver-active-status-${orderId}`);
+                        if (status) status.textContent = driverOrderStatusLabel(order.status);
+                        const actions = card.querySelector(".driver-order-actions");
+                        if (actions) actions.innerHTML = orderStageActions(order);
+                        driverActiveOrders = driverActiveOrders.map(activeOrder =>
+                            Number(activeOrder.id) === Number(order.id) ? order : activeOrder);
+                        renderDriverMap(driverActiveOrders);
+                    }
+                    if (order.status === "COMPLETED" || order.status === "CANCELLED") {
+                        driverChatOrderIds.delete(orderId);
+                        card?.querySelectorAll(".chat-panel button, .chat-panel input").forEach(control => control.disabled = true);
+                        card?.querySelectorAll(".driver-order-actions button").forEach(control => control.disabled = true);
+                        const notice = document.createElement("p");
+                        notice.className = "muted";
+                        notice.textContent = "Поездка завершена. Чат доступен только для просмотра.";
+                        card?.querySelector(".chat-panel")?.appendChild(notice);
+                    }
+                    await loadDriverChat(orderId);
+                } catch (error) { /* Retry on the next poll. */ }
+            }
+            if (!driverChatOrderIds.size && driverChatPollTimer) {
+                clearInterval(driverChatPollTimer);
+                driverChatPollTimer = null;
+            }
+        } finally {
+            driverChatPollBusy = false;
+        }
+    }
+
+    async function acceptOrder(id) {
+        const user = getUser();
+        try {
+            const order = await apiJson(`/api/orders/${id}`, { cache: "no-store" });
+            const position = await requestDriverPosition({ lat: order.fromLat, lng: order.fromLng });
+            await saveDriverPosition(user, position);
+            await apiJson(`/api/orders/${id}/accept?driverPhone=${encodeURIComponent(user.phone)}`, {
+                method: "POST", headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ driverPhone: user.phone, driverName: user.name || "" })
+            });
+            document.getElementById("driver-location-status").textContent = position.source === "GPS"
+                ? "Заказ принят. Позиция GPS передана пассажиру."
+                : "Заказ принят с резервной позицией; GPS продолжит обновляться автоматически.";
+            await refreshDriverData();
+        } catch (error) {
+            if (error.ban) renderDriverBan(error.ban);
+            document.getElementById("driver-location-status").textContent = error.message === "Заказ уже принят или закрыт"
+                ? error.message : `Не удалось принять заказ: ${error.message || "проверь, что ты на линии"}.`;
+            await refreshDriverData();
+        }
+    }
+
+    async function updateOrderStatus(id, action, button) {
+        let options = { method: "POST" };
+        if (action === "cancel") {
+            const reason = await requestCancellationReason();
+            if (!reason) return;
+            const user = getUser();
+            if (!user?.phone) {
+                alert("Войдите в аккаунт водителя, чтобы отменить заказ.");
+                return;
+            }
+            options = {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ phone: user.phone, cancelReason: reason })
+            };
+        }
+        const previousText = button?.textContent;
+        if (button) {
+            button.disabled = true;
+            button.textContent = "Обновляем…";
+        }
+        try {
+            await apiJson(`/api/orders/${id}/${action}`, options);
+        } catch (error) {
+            const details = error.message === "Not Found"
+                ? "Spring Boot запущен со старой версией API. Полностью останови приложение в IntelliJ и запусти снова."
+                : (error.message || "ошибка запроса");
+            alert(`Не удалось изменить статус заказа: ${details}`);
+            await refreshDriverData();
+            return;
+        } finally {
+            if (button?.isConnected) {
+                button.disabled = false;
+                button.textContent = previousText;
+            }
+        }
+        if (action === "complete") {
+            try {
+                const user = getUser();
+                driverProfile = await apiJson(`/api/auth/driver/profile?phone=${encodeURIComponent(user.phone)}`, { cache: "no-store" });
+                renderProfile();
+            } catch (error) {
+                document.getElementById("driver-location-status").textContent = `Поездка завершена, но данные комиссии не обновились: ${error.message}`;
+            }
+        }
+        await refreshDriverData();
+    }
+    function markArrived(id, button) { return updateOrderStatus(id, "arrived", button); }
+    function startTrip(id, button) { return updateOrderStatus(id, "start", button); }
+    function completeOrder(id, button) { return updateOrderStatus(id, "complete", button); }
+    function cancelOrder(id, button) { return updateOrderStatus(id, "cancel", button); }
+
+    let accountDeletePassword = "";
+
+    function openAccountDeleteDialog() {
+        accountDeletePassword = "";
+        document.getElementById("account-delete-password").value = "";
+        document.getElementById("account-delete-error").textContent = "";
+        document.getElementById("account-delete-final-error").textContent = "";
+        advanceAccountDelete(1);
+        document.getElementById("account-delete-backdrop").style.display = "grid";
+    }
+
+    function advanceAccountDelete(step) {
+        document.querySelectorAll("#account-delete-backdrop [data-delete-step]").forEach(panel => {
+            panel.hidden = Number(panel.dataset.deleteStep) !== step;
+        });
+        if (step === 2) window.setTimeout(() => document.getElementById("account-delete-password").focus(), 0);
+    }
+
+    function closeAccountDeleteDialog() {
+        accountDeletePassword = "";
+        document.getElementById("account-delete-backdrop").style.display = "none";
+    }
+
+    async function verifyAccountDeletePassword() {
+        const user = getUser();
+        const password = document.getElementById("account-delete-password").value;
+        const errorElement = document.getElementById("account-delete-error");
+        const button = document.getElementById("account-delete-verify");
+        errorElement.textContent = "";
+        if (!user?.phone || !password) {
+            errorElement.textContent = "Введите текущий пароль аккаунта.";
+            return;
+        }
+        button.disabled = true;
+        try {
+            const response = await fetch("/api/auth/verify-password", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ phone: user.phone, password })
+            });
+            const body = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(body.error || `HTTP ${response.status}`);
+            accountDeletePassword = password;
+            advanceAccountDelete(3);
+        } catch (error) {
+            errorElement.textContent = error.message || "Не удалось проверить пароль.";
+        } finally {
+            button.disabled = false;
+        }
+    }
+
+    async function deleteCurrentAccount() {
+        const user = getUser();
+        const button = document.getElementById("account-delete-final");
+        const errorElement = document.getElementById("account-delete-final-error");
+        errorElement.textContent = "";
+        if (!user?.phone || !accountDeletePassword) {
+            errorElement.textContent = "Сессия истекла. Закройте окно и начните подтверждение заново.";
+            return;
+        }
+        button.disabled = true;
+        try {
+            const response = await fetch("/api/auth/account", {
+                method: "DELETE",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ phone: user.phone, password: accountDeletePassword })
+            });
+            const body = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(body.error || `HTTP ${response.status}`);
+            if (driverLocationWatchId !== null && navigator.geolocation) navigator.geolocation.clearWatch(driverLocationWatchId);
+            const tabId = sessionStorage.getItem("ongoTabId");
+            const tabPath = sessionStorage.getItem("ongoTabPath");
+            sessionStorage.clear();
+            if (tabId) sessionStorage.setItem("ongoTabId", tabId);
+            if (tabPath) sessionStorage.setItem("ongoTabPath", tabPath);
+            window.location.replace("/?accountDeleted=1");
+        } catch (error) {
+            errorElement.textContent = error.message || "Не удалось удалить аккаунт.";
+            button.disabled = false;
+        }
+    }
+
+    async function logoutDriver() {
+        if (driverLocationWatchId !== null && navigator.geolocation) navigator.geolocation.clearWatch(driverLocationWatchId);
+        driverLocationWatchId = null;
+        driverActiveOrders = [];
+        const user = getUser();
+        if (driverProfile?.online && user?.phone) {
+            try {
+                await apiJson("/api/auth/driver/status", {
+                    method: "POST", headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ phone: user.phone, online: false })
+                });
+            } catch (error) { /* Logout remains available if the server is offline. */ }
+        }
+        sessionStorage.removeItem(userKey);
+        sessionStorage.removeItem(verifiedKey);
+        sessionStorage.removeItem(modeKey);
+        driverProfile = null;
+        window.location.href = "/";
+    }
+
+    let driverSupportOrders = [];
+    let driverSupportTickets = [];
+    let showAllDriverSupportTickets = false;
+
+    function describeDriverSupportOrder(order) {
+        const vehicle = { CAR: "Автомобиль", MINIVAN: "Минивэн", TRUCK: "Грузовой" }[order.vehicleType] || order.vehicleType || "Транспорт";
+        const route = `${order.fromAddress || order.fromZone || "Точка А"} → ${order.toAddress || order.toZone || "Точка Б"}`;
+        return `Заказ #${order.id}: ${route} · ${vehicle}${order.tariff ? ` · ${order.tariff}` : ""} · ${order.priceSom ?? "—"} сом`;
+    }
+
+    async function loadDriverSupportOrders() {
+        const user = getUser();
+        const select = document.getElementById("support-order-id");
+        select.innerHTML = '<option value="">Не привязывать к заказу</option>';
+        driverSupportOrders = [];
+        if (!user?.phone) return;
+        const orders = await apiJson(`/api/orders/history?phone=${encodeURIComponent(user.phone)}`, { cache: "no-store" });
+        driverSupportOrders = Array.isArray(orders)
+            ? orders.filter(order => order.driverPhone === user.phone).slice(0, 30)
+            : [];
+        select.insertAdjacentHTML("beforeend", driverSupportOrders.map(order =>
+            `<option value="${escapeHtml(order.id)}">${escapeHtml(describeDriverSupportOrder(order))}</option>`).join(""));
+        const selected = driverSupportOrders[0];
+        if (selected) select.value = String(selected.id);
+        updateDriverSupportOrderDetails();
+    }
+
+    function updateDriverSupportOrderDetails() {
+        const select = document.getElementById("support-order-id");
+        const details = document.getElementById("support-order-details");
+        const order = driverSupportOrders.find(item => Number(item.id) === Number(select.value));
+        if (order) {
+            details.value = describeDriverSupportOrder(order);
+            details.readOnly = true;
+        } else {
+            details.value = "";
+            details.readOnly = false;
+        }
+    }
+
+    async function loadDriverSupport(newTicketId = null) {
+        const user = getUser();
+        const history = document.getElementById("support-history");
+        const showAllButton = document.getElementById("support-show-all");
+        driverSupportTickets = [];
+        history.textContent = "Загрузка обращений…";
+        showAllButton.hidden = true;
+        if (!user?.phone) {
+            history.innerHTML = '<p class="muted">Войдите в режим водителя, чтобы видеть свои обращения.</p>';
+            return;
+        }
+        const tickets = await apiJson(`/api/support?phone=${encodeURIComponent(user.phone)}&role=DRIVER`, { cache: "no-store" });
+        if (!Array.isArray(tickets)) throw new Error("Сервер вернул неверный формат обращений");
+        const ticketsById = new Map();
+        tickets.forEach(ticket => {
+            if (ticket?.id == null || ticket.phone !== user.phone || ticket.senderRole !== "DRIVER") return;
+            ticketsById.set(String(ticket.id), ticket);
+        });
+        driverSupportTickets = [...ticketsById.values()];
+        renderDriverSupportTickets(newTicketId);
+    }
+
+    function renderDriverSupportTickets(newTicketId = null) {
+        const history = document.getElementById("support-history");
+        const showAllButton = document.getElementById("support-show-all");
+        const visibleTickets = showAllDriverSupportTickets
+            ? driverSupportTickets
+            : driverSupportTickets.slice(0, 5);
+        const statusLabels = { OPEN: "Открыто", IN_PROGRESS: "В работе", RESOLVED: "Решено" };
+        history.innerHTML = visibleTickets.length ? visibleTickets.map(ticket => `<article class="support-ticket-item${Number(ticket.id) === Number(newTicketId) ? " is-new" : ""}">
+            <strong>${escapeHtml(ticket.subject)} · ${escapeHtml(statusLabels[ticket.status] || ticket.status)}</strong>
+            ${ticket.orderId ? `<div class="muted">Заказ #${escapeHtml(ticket.orderId)}</div>` : ""}
+            ${ticket.orderDetails ? `<div class="muted">${escapeHtml(ticket.orderDetails)}</div>` : ""}
+            <div>${escapeHtml(ticket.message)}</div>
+            ${ticket.adminReply ? `<p><strong>Ответ поддержки:</strong> ${escapeHtml(ticket.adminReply)}</p>` : ""}
+        </article>`).join("") : '<p class="muted">Вы ещё не отправляли обращений.</p>';
+        showAllButton.hidden = driverSupportTickets.length <= 5;
+        showAllButton.textContent = showAllDriverSupportTickets ? "Свернуть" : `Показать все (${driverSupportTickets.length})`;
+    }
+
+    document.getElementById("support-open").addEventListener("click", async () => {
+        document.getElementById("support-backdrop").style.display = "grid";
+        document.getElementById("support-notice").textContent = "";
+        showAllDriverSupportTickets = false;
+        try {
+            await loadDriverSupportOrders();
+        } catch (error) {
+            document.getElementById("support-notice").textContent = `Список заказов не загрузился: ${error.message}`;
+        }
+        try {
+            await loadDriverSupport();
+        } catch (error) {
+            document.getElementById("support-history").textContent = `Не удалось загрузить обращения: ${error.message}`;
+        }
+    });
+    document.getElementById("support-show-all").addEventListener("click", () => {
+        showAllDriverSupportTickets = !showAllDriverSupportTickets;
+        renderDriverSupportTickets();
+    });
+    document.getElementById("support-close").addEventListener("click", () => {
+        document.getElementById("support-backdrop").style.display = "none";
+    });
+    document.getElementById("support-backdrop").addEventListener("click", event => {
+        if (event.target.id === "support-backdrop") event.currentTarget.style.display = "none";
+    });
+    document.getElementById("support-order-id").addEventListener("change", updateDriverSupportOrderDetails);
+    document.getElementById("support-form").addEventListener("submit", async event => {
+        event.preventDefault();
+        const user = getUser();
+        const notice = document.getElementById("support-notice");
+        if (!user?.phone) {
+            notice.textContent = "Войдите в режим водителя, чтобы отправить обращение.";
+            return;
+        }
+        const button = document.getElementById("support-submit");
+        const buttonLabel = button.querySelector(".support-submit-label");
+        button.disabled = true;
+        button.classList.remove("is-sent");
+        button.setAttribute("aria-busy", "true");
+        buttonLabel.textContent = "Отправляем…";
+        try {
+            const orderValue = document.getElementById("support-order-id").value;
+            const createdTicket = await apiJson("/api/support", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    role: "DRIVER", phone: user.phone,
+                    orderId: orderValue ? Number(orderValue) : null,
+                    orderDetails: document.getElementById("support-order-details").value,
+                    subject: document.getElementById("support-subject").value,
+                    message: document.getElementById("support-message").value.trim()
+                })
+            });
+            document.getElementById("support-message").value = "";
+            notice.textContent = "Обращение отправлено.";
+            button.classList.add("is-sent");
+            buttonLabel.textContent = "Отправлено";
+            try {
+                await loadDriverSupport(createdTicket.id);
+            } catch (error) {
+                notice.textContent = `Обращение сохранено, но список не обновился: ${error.message}`;
+            }
+            window.setTimeout(() => {
+                button.classList.remove("is-sent");
+                buttonLabel.textContent = "Отправить";
+            }, 1800);
+        } catch (error) {
+            notice.textContent = `Не удалось отправить обращение: ${error.message}`;
+            buttonLabel.textContent = "Повторить отправку";
+        } finally {
+            button.removeAttribute("aria-busy");
+            button.disabled = false;
+        }
+    });
+
+    const driverEntryConfirmed = sessionStorage.getItem(driverEntryConfirmedKey) === "1";
+    if (driverEntryConfirmed) sessionStorage.removeItem(driverEntryConfirmedKey);
+    if (driverEntryConfirmed || (getUser()?.role === "DRIVER" && sessionStorage.getItem(modeKey) === "DRIVER")) {
+        sessionStorage.removeItem(driverEntryConfirmedKey);
+        document.getElementById("driver-main").style.display = "block";
+        initializeDriverPage();
+    } else {
+        enterConfirmation();
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+# Build output
+/target/
+/build/
+/.gradle/
+
+# IDE and operating-system files
+/.idea/
+/.vscode/
+.DS_Store
+Thumbs.db
+
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+application-local.properties
+application-secrets.properties
+application-prod.properties
+application-prod.yml
+application-prod.yaml
+secrets/
+credentials/
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+id_rsa
+id_ed25519
+
+# Logs and temporary files
+*.log
+*.tmp

@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#111827" />
+    <title>OnGo — Админ-панель</title>
+    <style>
+        :root { color-scheme: light; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #111827; background: #f3f4f6; }
+        * { box-sizing: border-box; }
+        body { margin: 0; min-width: 320px; }
+        button, input, select { font: inherit; }
+        .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px max(18px, calc((100% - 1400px) / 2)); background: #111827; color: #fff; }
+        .brand { font-size: 19px; font-weight: 800; }
+        .top-actions, .toolbar, .filters { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+        .top-actions a { color: #d1d5db; text-decoration: none; font-size: 14px; }
+        main { width: min(1400px, 100%); margin: 0 auto; padding: 24px 18px 48px; }
+        h1 { margin: 0; font-size: clamp(24px, 4vw, 32px); }
+        h2 { margin: 0; font-size: 19px; }
+        .muted { color: #6b7280; font-size: 13px; }
+        .heading { display: flex; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+        .heading p { margin: 6px 0 0; }
+        .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 20px; }
+        .card { border: 1px solid #e5e7eb; border-radius: 14px; background: #fff; box-shadow: 0 2px 8px #11182708; }
+        .metric { padding: 18px; }
+        .metric-label { color: #6b7280; font-size: 13px; font-weight: 600; }
+        .metric-value { display: block; margin-top: 8px; font-size: 30px; font-weight: 800; letter-spacing: -.03em; }
+        .section { margin-top: 18px; overflow: hidden; }
+        .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px; border-bottom: 1px solid #e5e7eb; }
+        .filters label { color: #6b7280; font-size: 13px; font-weight: 600; }
+        select, input { min-height: 38px; padding: 7px 10px; border: 1px solid #d1d5db; border-radius: 8px; background: #fff; color: #111827; }
+        .btn { min-height: 38px; padding: 8px 13px; border: 0; border-radius: 8px; background: #2563eb; color: #fff; cursor: pointer; font-weight: 700; }
+        .btn:hover { filter: brightness(.96); }
+        .btn:disabled { opacity: .55; cursor: wait; }
+        .btn.secondary { background: #e5e7eb; color: #111827; }
+        .btn.danger { background: #dc2626; color: #fff; }
+        .btn.small { min-height: 32px; padding: 6px 9px; font-size: 12px; }
+        .table-wrap { width: 100%; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        th, td { padding: 12px 14px; border-bottom: 1px solid #f0f1f3; vertical-align: middle; font-size: 13px; }
+        th { color: #6b7280; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; background: #fafafa; }
+        tbody tr:last-child td { border-bottom: 0; }
+        .route { min-width: 210px; font-weight: 650; line-height: 1.5; }
+        .route span, .person span { display: block; }
+        .route .arrow { color: #9ca3af; }
+        .person { min-width: 130px; }
+        .person .phone { margin-top: 3px; color: #6b7280; font-size: 12px; }
+        .vehicle { min-width: 125px; }
+        .status-control { min-width: 150px; }
+        .actions { white-space: nowrap; }
+        .badge { display: inline-flex; align-items: center; gap: 5px; padding: 5px 8px; border-radius: 999px; background: #eff6ff; color: #1d4ed8; font-size: 11px; font-weight: 700; white-space: nowrap; }
+        .badge.online { background: #dcfce7; color: #166534; }
+        .badge.offline { background: #f3f4f6; color: #4b5563; }
+        .empty { padding: 28px 18px; text-align: center; color: #6b7280; }
+        .support-list { display: grid; gap: 12px; padding: 16px; }
+        .support-ticket { padding: 14px; border: 1px solid #e5e7eb; border-radius: 10px; }
+        .support-ticket p { margin: 8px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+        .support-ticket-controls { display: grid; grid-template-columns: minmax(150px, 220px) minmax(200px, 1fr) auto; gap: 8px; align-items: start; margin-top: 12px; }
+        .support-ticket-controls textarea { min-height: 72px; padding: 9px 10px; border: 1px solid #d1d5db; border-radius: 8px; font: inherit; resize: vertical; }
+        .debt-badge { display: inline-flex; padding: 5px 8px; border: 1px solid #38bdf855; border-radius: 999px; background: #172554; color: #bfdbfe; font-size: 12px; font-weight: 750; white-space: nowrap; }
+        .debt-badge.overdue { border-color: #ef444477; background: #450a0a; color: #fca5a5; }
+        .debt-action { white-space: nowrap; }
+        .user-actions { display: flex; flex-wrap: wrap; gap: 5px; min-width: 280px; max-width: 420px; }
+        .custom-ban-controls { display: flex; align-items: center; gap: 5px; width: 100%; }
+        .custom-ban-controls input { width: 92px; min-height: 32px; }
+        .account-ban-status { display: inline-block; margin-top: 5px; color: #86efac; font-size: 11px; }
+        .account-ban-status.banned { color: #fca5a5; }
+        .badge.banned { background: #450a0a; color: #fca5a5; }
+        .account-delete-confirm { width: min(440px, 100%); padding: 18px; border: 1px solid #ef444477; border-radius: 14px; background: #0f172a; color: #f8fafc; box-shadow: 0 24px 70px #020617aa; }
+        .account-delete-confirm h3 { margin: 0 0 8px; color: #fee2e2; }
+        .account-delete-confirm p { color: #cbd5e1; line-height: 1.5; }
+        .cancel-details { display: block; margin-top: 5px; color: #fca5a5; font-size: 12px; font-weight: 500; }
+        .waiting-charge { display: block; margin-top: 6px; color: #a16207; font-size: 12px; line-height: 1.4; }
+        .admin-cancel-backdrop { position: fixed; inset: 0; z-index: 3000; display: grid; place-items: center; padding: 16px; background: #020617bb; backdrop-filter: blur(4px); }
+        .admin-cancel-dialog { width: min(440px, 100%); padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: #0f172a; color: #f8fafc; box-shadow: 0 24px 70px #020617aa; }
+        .admin-cancel-dialog h3 { margin: 0 0 8px; }
+        .admin-cancel-dialog p { color: #94a3b8; font-size: 13px; }
+        .admin-cancel-dialog select, .admin-cancel-dialog textarea { width: 100%; margin-top: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: #0b1120; color: #f8fafc; }
+        .admin-cancel-dialog textarea { min-height: 84px; resize: vertical; }
+        .admin-cancel-error { min-height: 18px; color: #fca5a5; font-size: 12px; }
+        .notice { display: none; margin: 0 0 14px; padding: 11px 13px; border-radius: 9px; background: #fee2e2; color: #991b1b; font-size: 14px; }
+        .notice.success { background: #dcfce7; color: #166534; }
+        .login-wrap { display: grid; min-height: calc(100vh - 60px); place-items: center; padding: 24px; }
+        .login-card { width: min(420px, 100%); padding: 26px; }
+        .login-card h1 { font-size: 26px; }
+        .login-card p { margin: 8px 0 20px; color: #6b7280; font-size: 14px; line-height: 1.5; }
+        .login-card label { display: block; margin-bottom: 7px; font-size: 13px; font-weight: 700; }
+        .login-card input { width: 100%; min-height: 44px; margin-bottom: 12px; }
+        .login-card .btn { width: 100%; min-height: 44px; }
+        #dashboard[hidden], #login-view[hidden] { display: none; }
+        @media (max-width: 760px) {
+            .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+            .metric { padding: 14px; }
+            .metric-value { font-size: 25px; }
+            .heading { align-items: flex-start; flex-direction: column; }
+            .section-head { align-items: flex-start; flex-direction: column; }
+            .filters { width: 100%; }
+        }
+        @media (max-width: 430px) {
+            main { padding: 18px 12px 34px; }
+            .topbar { padding: 12px; }
+            .top-actions { gap: 7px; }
+            .top-actions a { font-size: 12px; }
+        }
+        :root { color-scheme: dark; --surface: rgba(30, 41, 59, .88); --surface-raised: #1e293b; --surface-deep: #0b1120; --line: rgba(148, 163, 184, .18); --text: #f8fafc; --muted: #94a3b8; --mint: #2dd4bf; --sky: #38bdf8; --amber: #facc15; --green: #22c55e; }
+        body { background: radial-gradient(ellipse at 12% 0%, #172554 0, transparent 38%), #0b1120; color: var(--text); }
+        .topbar { background: rgba(15, 23, 42, .96); border-bottom: 1px solid var(--line); box-shadow: 0 8px 28px #02061766; }
+        .brand { color: #f8fafc; }
+        .top-actions a { color: #cbd5e1; }
+        .top-actions a:hover { color: #facc15; }
+        h1, h2, h3 { color: #f8fafc; }
+        .muted, .metric-label { color: var(--muted) !important; }
+        .card { background: var(--surface) !important; border: 1px solid var(--line); color: var(--text); box-shadow: 0 10px 28px #02061735; backdrop-filter: blur(12px); }
+        .section-head { border-color: var(--line); }
+        .metric-value { color: #f8fafc; }
+        select, input, textarea {
+            background: #0b1120 !important; color: #f8fafc !important; border: 1px solid var(--line) !important;
+            color-scheme: dark; box-shadow: inset 0 1px 2px #02061755;
+        }
+        select:focus, input:focus, textarea:focus { outline: 2px solid #38bdf855; border-color: #38bdf8 !important; }
+        input::placeholder, textarea::placeholder { color: #64748b; opacity: 1; }
+        .btn { transition: transform .18s, filter .18s, box-shadow .18s; }
+        .btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+        .btn.secondary { background: #334155; color: #e2e8f0; border: 1px solid var(--line); }
+        .btn.danger { background: linear-gradient(135deg, #ef4444, #b91c1c); }
+        .table-wrap { background: transparent; }
+        table { color: #e2e8f0; }
+        th { background: #0b1120; color: #94a3b8; border-color: var(--line); }
+        td { border-color: rgba(148, 163, 184, .12); }
+        tbody tr { transition: background .16s; }
+        tbody tr:hover { background: rgba(56, 189, 248, .055); }
+        .route .arrow, .person .phone { color: #94a3b8; }
+        .badge { background: #172554; color: #bfdbfe; }
+        .badge.online { background: #052e16; color: #86efac; }
+        .badge.offline { background: #334155; color: #cbd5e1; }
+        .notice { background: #450a0a; color: #fecaca; border: 1px solid #ef444455; }
+        .notice.success { background: #052e16; color: #bbf7d0; border-color: #22c55e55; }
+        .empty { color: #94a3b8; }
+        .login-wrap { background: transparent; }
+        .login-card { border-color: var(--line); }
+        .login-card p { color: #94a3b8; }
+        .support-ticket { background: rgba(15, 23, 42, .62); border-color: var(--line); }
+        .support-ticket strong { color: #f8fafc; }
+        .support-ticket p { color: #e2e8f0; }
+        .support-ticket-controls textarea { background: #0b1120; color: #f8fafc; border-color: var(--line); }
+        .debt-badge { background: #172554; color: #7dd3fc; }
+        .debt-badge.overdue { background: #450a0a; color: #fca5a5; }
+        @media (max-width: 760px) {
+            .support-ticket-controls { grid-template-columns: 1fr; }
+            .support-ticket-controls .btn { justify-self: start; }
+        }
+    </style>
+</head>
+<body>
+<header class="topbar">
+    <div class="brand">OnGo <span style="color:#facc15">· Админ-панель</span></div>
+    <div class="top-actions">
+        <a href="/">Пассажирская</a>
+        <a href="/driver.html">Кабинет водителя</a>
+        <button id="users-nav-button" class="btn secondary" type="button" hidden>Пользователи</button>
+        <button id="logout-button" class="btn secondary" type="button" hidden>Выйти</button>
+    </div>
+</header>
+
+<main id="login-view" class="login-wrap">
+    <form id="login-form" class="card login-card">
+        <h1>Вход администратора</h1>
+        <p>Введите код администратора, чтобы просматривать данные системы и управлять заказами.</p>
+        <div id="login-notice" class="notice" role="alert"></div>
+        <label for="admin-code">Код доступа</label>
+        <input id="admin-code" type="password" inputmode="numeric" autocomplete="current-password" required />
+        <button id="login-button" class="btn" type="submit">Войти в админ-панель</button>
+    </form>
+</main>
+
+<main id="dashboard" hidden>
+    <div id="notice" class="notice" role="status"></div>
+    <div class="heading">
+        <div>
+            <h1>Состояние системы</h1>
+            <p class="muted">Пользователи, водители и управление заказами OnGo.</p>
+        </div>
+        <div class="toolbar">
+            <span id="updated-at" class="muted"></span>
+            <button id="refresh-button" class="btn secondary" type="button">Обновить</button>
+        </div>
+    </div>
+
+    <section class="grid" aria-label="Счётчики системы">
+        <article class="card metric"><span class="metric-label">Пользователи</span><strong id="total-users" class="metric-value">—</strong></article>
+        <article class="card metric"><span class="metric-label">Водители</span><strong id="total-drivers" class="metric-value">—</strong></article>
+        <article class="card metric"><span class="metric-label">Активные заказы</span><strong id="active-orders" class="metric-value">—</strong></article>
+        <article class="card metric"><span class="metric-label">Завершённые заказы</span><strong id="completed-orders" class="metric-value">—</strong></article>
+    </section>
+
+    <section class="card section">
+        <div class="section-head">
+            <div><h2>Заказы</h2><span id="orders-count" class="muted"></span></div>
+            <div class="filters">
+                <label for="status-filter">Статус</label>
+                <select id="status-filter">
+                    <option value="ALL">Все статусы</option>
+                    <option value="SEARCHING">Поиск водителя</option>
+                    <option value="ACCEPTED">Принят</option>
+                    <option value="ARRIVED">Водитель прибыл</option>
+                    <option value="IN_PROGRESS">В поездке</option>
+                    <option value="ON_THE_WAY">В пути</option>
+                    <option value="COMPLETED">Завершён</option>
+                    <option value="CANCELLED">Отменён</option>
+                </select>
+            </div>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead><tr>
+                    <th>ID / маршрут</th><th>Транспорт</th><th>Цена</th><th>Статус</th><th>Пассажир</th><th>Водитель</th><th>Действия</th>
+                </tr></thead>
+                <tbody id="orders-body"></tbody>
+            </table>
+            <div id="orders-empty" class="empty" hidden>Заказы с таким статусом не найдены.</div>
+        </div>
+    </section>
+
+    <section id="users-section" class="card section">
+        <div class="section-head">
+            <div><h2>Пользователи и водители</h2><span id="users-count" class="muted"></span></div>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Имя</th><th>Телефон</th><th>Роль / блокировка</th><th>Статус водителя</th><th>Автомобиль</th><th>Тип на смене</th><th>Долг комиссии 10%</th><th>Управление аккаунтом</th></tr></thead>
+                <tbody id="users-body"></tbody>
+            </table>
+            <div id="users-empty" class="empty" hidden>Пользователей пока нет.</div>
+        </div>
+    </section>
+
+    <section class="card section">
+            <div class="section-head">
+                <div><h2>Поддержка / Обращения</h2><span id="support-count" class="muted"></span></div>
+                <div class="filters">
+                    <label for="support-status-filter">Статус</label>
+                    <select id="support-status-filter">
+                        <option value="ALL">Все обращения</option>
+                        <option value="OPEN">Открытые</option>
+                        <option value="IN_PROGRESS">В работе</option>
+                        <option value="RESOLVED">Решённые</option>
+                    </select>
+                    <button id="support-refresh" class="btn secondary" type="button">Обновить</button>
+                </div>
+            </div>
+            <div id="support-list" class="support-list"></div>
+            <div id="support-empty" class="empty" hidden>Обращений пока нет.</div>
+    </section>
+</main>
+
+<script>
+    const labels = {
+        SEARCHING: "Поиск водителя",
+        ACCEPTED: "Принят",
+        ARRIVED: "Водитель прибыл",
+        IN_PROGRESS: "В поездке",
+        ON_THE_WAY: "В пути",
+        COMPLETED: "Завершён",
+        CANCELLED: "Отменён"
+    };
+    const supportStatusLabels = { OPEN: "Открыто", IN_PROGRESS: "В работе", RESOLVED: "Решено" };
+    const statusOptions = Object.entries(labels).filter(([value]) => value !== "CANCELLED");
+    const activeStatuses = new Set(["SEARCHING", "ACCEPTED", "ARRIVED", "IN_PROGRESS", "ON_THE_WAY"]);
+    const loginView = document.getElementById("login-view");
+    const dashboard = document.getElementById("dashboard");
+    const notice = document.getElementById("notice");
+
+    function escapeHtml(value) {
+        return String(value ?? "").replace(/[&<>"']/g, character => ({
+            "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        })[character]);
+    }
+
+    function requestCancellationReason() {
+        return new Promise(resolve => {
+            const backdrop = document.createElement("div");
+            backdrop.className = "admin-cancel-backdrop";
+            backdrop.innerHTML = `<section class="admin-cancel-dialog" role="dialog" aria-modal="true" aria-labelledby="admin-cancel-title">
+                <h3 id="admin-cancel-title">Отмена заказа</h3>
+                <p>Укажите причину. Она будет сохранена в деталях заказа.</p>
+                <select class="admin-cancel-choice" aria-label="Быстрая причина отмены">
+                    <option value="">Выберите причину</option><option>Запрос администратора</option>
+                    <option>Проблема с выполнением заказа</option><option>Другая причина</option>
+                </select>
+                <textarea class="admin-cancel-custom" maxlength="500" placeholder="Своя причина (обязательно, если не выбрана выше)"></textarea>
+                <div class="admin-cancel-error" role="status"></div>
+                <div class="toolbar"><button class="btn danger admin-cancel-submit" type="button">Подтвердить отмену</button><button class="btn secondary admin-cancel-close" type="button">Назад</button></div>
+            </section>`;
+            const choice = backdrop.querySelector(".admin-cancel-choice");
+            const custom = backdrop.querySelector(".admin-cancel-custom");
+            const error = backdrop.querySelector(".admin-cancel-error");
+            const finish = value => {
+                document.removeEventListener("keydown", onEscape);
+                backdrop.remove();
+                resolve(value);
+            };
+            const onEscape = event => {
+                if (event.key === "Escape" && backdrop.isConnected) finish(null);
+            };
+            choice.addEventListener("change", () => {
+                if (choice.value === "Другая причина") custom.focus();
+            });
+            backdrop.querySelector(".admin-cancel-submit").addEventListener("click", () => {
+                const reason = custom.value.trim() || (choice.value && choice.value !== "Другая причина" ? choice.value : "");
+                if (!reason) {
+                    error.textContent = "Выберите или укажите причину отмены.";
+                    custom.focus();
+                    return;
+                }
+                finish(reason);
+            });
+            backdrop.querySelector(".admin-cancel-close").addEventListener("click", () => finish(null));
+            backdrop.addEventListener("click", event => {
+                if (event.target === backdrop) finish(null);
+            });
+            document.addEventListener("keydown", onEscape);
+            document.body.append(backdrop);
+            choice.focus();
+        });
+    }
+
+    function cancellationActorLabel(actor) {
+        return ({ PASSENGER: "пассажиром", DRIVER: "водителем", ADMIN: "администратором" })[actor] || actor || "—";
+    }
+
+    function cleanAddressLabel(value, fallback) {
+        const raw = String(value ?? "").trim();
+        if (!raw || /^(?:координаты\s*:\s*)?-?\d{1,2}(?:\.\d+)?\s*,\s*-?\d{1,3}(?:\.\d+)?$/i.test(raw)
+                || /-?\d{1,2}\.\d{3,}\s*,\s*-?\d{1,3}\.\d{3,}/.test(raw)) return fallback;
+        const parts = raw.replace(/Кыргызстан|Kyrgyzstan/gi, "").replace(/\b\d{5,6}\b/g, "")
+            .split(",").map(part => part.trim())
+            .filter(part => part && !/^(?:кыргызстан|kyrgyzstan)$/i.test(part)
+                && !/^\d{5,6}$/.test(part)
+                && !/^(?:координаты\s*:\s*)?-?\d{1,2}(?:\.\d+)?\s*,\s*-?\d{1,3}(?:\.\d+)?$/i.test(part)
+                && !/^(?:дом|д\.?|корпус|корп\.?|строение|стр\.?)\s*\d+/i.test(part)
+                && !/^\d+[A-Za-zА-Яа-я]?(?:\/\d+)?$/.test(part));
+        if (!parts.length) return fallback;
+        return (parts.length > 2 || raw.length > 90 ? parts.slice(0, 2) : parts).join(", ").slice(0, 90).trim() || fallback;
+    }
+
+    function showNotice(message, success = false, login = false) {
+        const element = login ? document.getElementById("login-notice") : notice;
+        element.textContent = message;
+        element.classList.toggle("success", success);
+        element.style.display = "block";
+    }
+
+    function clearNotice() {
+        notice.style.display = "none";
+        document.getElementById("login-notice").style.display = "none";
+    }
+
+    async function api(path, options = {}) {
+        const response = await fetch(path, {
+            credentials: "same-origin",
+            cache: "no-store",
+            ...options,
+            headers: { "Content-Type": "application/json", ...(options.headers || {}) }
+        });
+        if (response.status === 401) {
+            showLogin();
+            throw new Error("Сессия администратора завершена. Войдите ещё раз.");
+        }
+        if (response.status === 204) return null;
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || `Ошибка запроса (${response.status})`);
+        return data;
+    }
+
+    function showLogin() {
+        dashboard.hidden = true;
+        loginView.hidden = false;
+        document.getElementById("users-nav-button").hidden = true;
+        document.getElementById("logout-button").hidden = true;
+        document.getElementById("admin-code").focus();
+    }
+
+    function showDashboard() {
+        loginView.hidden = true;
+        dashboard.hidden = false;
+        document.getElementById("users-nav-button").hidden = false;
+        document.getElementById("logout-button").hidden = false;
+    }
+
+    async function loadDashboard(showLoginError = false) {
+        clearNotice();
+        try {
+            const filter = document.getElementById("status-filter").value;
+            const [overview, orders, users] = await Promise.all([
+                api("/api/admin/overview"),
+                api(`/api/admin/orders?status=${encodeURIComponent(filter)}`),
+                api("/api/admin/users")
+            ]);
+            document.getElementById("total-users").textContent = overview.totalUsers;
+            document.getElementById("total-drivers").textContent = overview.totalDrivers;
+            document.getElementById("active-orders").textContent = overview.activeOrders;
+            document.getElementById("completed-orders").textContent = overview.completedOrders;
+            document.getElementById("updated-at").textContent = `Обновлено: ${new Date(overview.generatedAt).toLocaleTimeString("ru-RU")}`;
+            renderOrders(orders);
+            renderUsers(users);
+            showDashboard();
+            try {
+                const tickets = await api(`/api/admin/support?status=${encodeURIComponent(document.getElementById("support-status-filter").value)}`);
+                renderSupportTickets(tickets);
+            } catch (error) {
+                document.getElementById("support-list").textContent = `Не удалось загрузить обращения: ${error.message}`;
+                document.getElementById("support-empty").hidden = true;
+                showNotice(error.message, false, dashboard.hidden);
+            }
+        } catch (error) {
+            if (dashboard.hidden) {
+                if (showLoginError) showNotice(error.message, false, true);
+            } else {
+                showNotice(error.message);
+            }
+        }
+    }
+
+    function renderSupportTickets(tickets) {
+        const list = document.getElementById("support-list");
+        document.getElementById("support-count").textContent = `Всего: ${tickets.length}`;
+        document.getElementById("support-empty").hidden = tickets.length !== 0;
+        list.innerHTML = tickets.map(ticket => {
+            const options = Object.entries(supportStatusLabels).map(([value, label]) =>
+                `<option value="${value}" ${ticket.status === value ? "selected" : ""}>${label}</option>`).join("");
+            const createdAt = ticket.createdAt ? new Date(ticket.createdAt).toLocaleString("ru-RU") : "—";
+            return `<article class="support-ticket" data-ticket-id="${escapeHtml(ticket.id)}">
+                <strong>#${escapeHtml(ticket.id)} · ${escapeHtml(ticket.subject)}</strong>
+                <div class="muted">${escapeHtml(ticket.senderName)} · ${escapeHtml(ticket.phone)} · ${ticket.senderRole === "DRIVER" ? "Водитель" : "Пассажир"}${ticket.orderId ? ` · Заказ #${escapeHtml(ticket.orderId)}` : ""} · ${escapeHtml(createdAt)}</div>
+                ${ticket.orderDetails ? `<div class="muted">Детали заказа: ${escapeHtml(ticket.orderDetails)}</div>` : ""}
+                <p>${escapeHtml(ticket.message)}</p>
+                <div class="support-ticket-controls">
+                    <select class="support-ticket-status" aria-label="Статус обращения">${options}</select>
+                    <textarea class="support-ticket-reply" maxlength="3000" placeholder="Ответ пользователю">${escapeHtml(ticket.adminReply || "")}</textarea>
+                    <button class="btn small" type="button" data-action="save-support">Сохранить</button>
+                </div>
+            </article>`;
+        }).join("");
+    }
+
+    function renderOrders(orders) {
+        const body = document.getElementById("orders-body");
+        document.getElementById("orders-count").textContent = `Всего: ${orders.length}`;
+        document.getElementById("orders-empty").hidden = orders.length !== 0;
+        body.innerHTML = orders.map(order => {
+            const status = order.status || "SEARCHING";
+            const vehicleName = { CAR: "Автомобиль", MINIVAN: "Минивэн", TRUCK: "Грузовой" }[order.vehicleType] || order.vehicleType || "—";
+            const vehicleDetails = order.vehicleType === "TRUCK" && order.cargoCapacity
+                ? `${vehicleName} · ${order.cargoCapacity}` : vehicleName;
+            const passenger = escapeHtml(order.passengerName || "—");
+            const passengerPhone = escapeHtml(order.passengerPhone || "");
+            const driver = escapeHtml(order.driverName || "Не назначен");
+            const driverPhone = escapeHtml(order.driverPhone || "");
+            const routeFrom = escapeHtml(cleanAddressLabel(order.fromAddress, order.fromZone || "Точка отправления не указана"));
+            const routeTo = escapeHtml(cleanAddressLabel(order.toAddress, order.toZone || "Точка назначения не указана"));
+            const options = statusOptions.map(([value, label]) =>
+                `<option value="${value}" ${status === value ? "selected" : ""}>${label}</option>`).join("");
+            const statusOptionHtml = status === "CANCELLED"
+                ? `<option value="CANCELLED" selected disabled>${labels.CANCELLED}</option>${options}`
+                : options;
+            const cancellation = status === "CANCELLED"
+                ? `<span class="cancel-details">Отменён ${escapeHtml(cancellationActorLabel(order.cancelledBy))}${order.cancelReason ? ` · Причина: ${escapeHtml(order.cancelReason)}` : ""}</span>`
+                : "";
+            const waitingCharge = order.status === "ARRIVED"
+                ? `<span class="waiting-charge" data-admin-waiting data-arrived-at="${escapeHtml(order.arrivedAt || "")}" data-price="${Number(order.priceSom || 0)}">Ожидание рассчитывается…</span>`
+                : order.arrivedAt
+                    ? `<span class="waiting-charge">Подъехал: ${escapeHtml(new Date(order.arrivedAt).toLocaleString("ru-RU"))} · ожидание: +${escapeHtml(order.waitingCharge || 0)} сом · всего ${escapeHtml(order.priceSom)} сом</span>`
+                    : "";
+            return `<tr>
+                <td class="route"><span>#${escapeHtml(order.id)}</span><span>${routeFrom}</span><span class="arrow">↓</span><span>${routeTo}</span>${order.tripType === "INTERCITY" ? `<span class="muted">${escapeHtml(order.zoneDirection || "")}</span>` : ""}${cancellation}</td>
+                <td class="vehicle">${escapeHtml(vehicleDetails)}</td>
+                <td><strong>${escapeHtml(order.priceSom)} сом</strong>${waitingCharge}</td>
+                <td class="status-control"><select class="order-status" data-id="${escapeHtml(order.id)}" aria-label="Изменить статус заказа ${escapeHtml(order.id)}">${statusOptionHtml}</select></td>
+                <td class="person"><span>${passenger}</span><span class="phone">${passengerPhone}</span></td>
+                <td class="person"><span>${driver}</span><span class="phone">${driverPhone}</span></td>
+                <td class="actions"><button class="btn danger small" type="button" data-action="cancel" data-id="${escapeHtml(order.id)}" ${activeStatuses.has(status) ? "" : "disabled"}>Отменить</button></td>
+            </tr>`;
+        }).join("");
+        updateAdminWaitingDisplays();
+    }
+
+    function formatAdminWaitingClock(totalSeconds) {
+        const seconds = Math.max(0, Math.floor(totalSeconds));
+        return `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+    }
+
+    function updateAdminWaitingDisplays() {
+        document.querySelectorAll("[data-admin-waiting]").forEach(element => {
+            const arrivedAt = Date.parse(element.dataset.arrivedAt);
+            if (!Number.isFinite(arrivedAt)) {
+                element.textContent = "Время прибытия недоступно";
+                return;
+            }
+            const elapsedSeconds = Math.max(0, Math.floor((Date.now() - arrivedAt) / 1000));
+            const projection = Math.floor(Math.max(0, elapsedSeconds - 180) / 60) * 5;
+            const total = Math.max(0, Number(element.dataset.price) || 0) + projection;
+            element.textContent = elapsedSeconds < 180
+                ? `Бесплатное ожидание: ${formatAdminWaitingClock(180 - elapsedSeconds)} · прогноз итога ${total} сом`
+                : `Платное ожидание: ${formatAdminWaitingClock(elapsedSeconds - 180)} · +${projection} сом · прогноз итога ${total} сом`;
+        });
+    }
+
+    function renderUsers(users) {
+        const body = document.getElementById("users-body");
+        document.getElementById("users-count").textContent = `Всего: ${users.length}`;
+        document.getElementById("users-empty").hidden = users.length !== 0;
+        body.innerHTML = users.map(user => {
+            const isDriver = user.driverEnabled;
+            const role = user.role === "DRIVER" ? "Водитель" : user.role === "PASSENGER" ? "Пассажир" : escapeHtml(user.role || "—");
+            const onlineBadge = isDriver
+                ? `<span class="badge ${user.driverOnline ? "online" : "offline"}">${user.driverOnline ? "На линии" : "Не на линии"}</span>`
+                : "—";
+            const car = isDriver
+                ? [user.carModel, user.carPlate].filter(Boolean).map(escapeHtml).join(" · ") || "Не заполнен"
+                : "—";
+            const vehicle = isDriver
+                ? [user.vehicleType, user.cargoCapacity].filter(Boolean).map(escapeHtml).join(" · ") || "—"
+                : "—";
+            const commissionDebt = Number(user.commissionDebt || 0);
+            const overdue = commissionDebt > 0 && user.commissionOverdue === true;
+            const debt = isDriver
+                ? `<span class="debt-badge ${overdue ? "overdue" : ""}">${commissionDebt.toFixed(2).replace(/\.00$/, "").replace(/(\.\d)0$/, "$1")} сом${overdue ? " · просрочено" : ""}</span>`
+                : "—";
+            const debtAction = isDriver && commissionDebt > 0
+                ? `<button class="btn danger small debt-action" type="button" data-action="settle-commission" data-id="${escapeHtml(user.id)}">Погасить долг</button>`
+                : "—";
+            const banUntil = user.bannedUntil ? new Date(user.bannedUntil) : null;
+            const banUntilLabel = banUntil && Number.isFinite(banUntil.getTime())
+                ? `Забанен до ${banUntil.toLocaleString("ru-RU", { dateStyle: "short", timeStyle: "short" })}`
+                : user.banned ? "Забанен навсегда" : "Активен";
+            const banStatus = `<span class="account-ban-status ${user.banned ? "banned" : ""}">${escapeHtml(banUntilLabel)}</span>`;
+            return `<tr>
+                <td>${escapeHtml(user.name || "—")}</td>
+                <td>${escapeHtml(user.phone || "—")}</td>
+                <td>${role}<div>${banStatus}</div></td>
+                <td>${onlineBadge}</td>
+                <td>${car}</td>
+                <td>${vehicle}</td>
+                <td>${debt}</td>
+                <td><div class="user-actions">
+                    ${debtAction === "—" ? "" : debtAction}
+                    ${user.banned ? `<button class="btn secondary small" type="button" data-action="unban" data-id="${escapeHtml(user.id)}">Разбанить</button>` : ""}
+                    ${user.banned ? "" : `<button class="btn danger small" type="button" data-action="set-ban" data-duration="2H" data-id="${escapeHtml(user.id)}">Бан 2 ч</button>
+                    <button class="btn danger small" type="button" data-action="set-ban" data-duration="7H" data-id="${escapeHtml(user.id)}">Бан 7 ч</button>
+                    <button class="btn danger small" type="button" data-action="set-ban" data-duration="24H" data-id="${escapeHtml(user.id)}">Бан 24 ч</button>
+                    <button class="btn danger small" type="button" data-action="set-ban" data-duration="7D" data-id="${escapeHtml(user.id)}">Бан 7 дн</button>
+                    <button class="btn danger small" type="button" data-action="set-ban" data-duration="1M" data-id="${escapeHtml(user.id)}">Бан 1 мес</button>
+                    <button class="btn danger small" type="button" data-action="set-ban" data-duration="3M" data-id="${escapeHtml(user.id)}">Бан 3 мес</button>
+                    <button class="btn danger small" type="button" data-action="set-ban" data-duration="PERMANENT" data-id="${escapeHtml(user.id)}">Навсегда</button>
+                    <div class="custom-ban-controls"><input type="number" min="1" max="9999" step="1" data-ban-hours="${escapeHtml(user.id)}" aria-label="Количество часов блокировки" placeholder="Часы">
+                    <button class="btn danger small" type="button" data-action="custom-ban" data-id="${escapeHtml(user.id)}">Забанить на N ч</button></div>`}
+                    <button class="btn danger small" type="button" data-action="delete-user" data-id="${escapeHtml(user.id)}" data-name="${escapeHtml(user.name || user.phone || "пользователя")}">Удалить насовсем</button>
+                </div></td>
+            </tr>`;
+        }).join("");
+    }
+
+    function requestUserDeleteConfirmation(name) {
+        return new Promise(resolve => {
+            const backdrop = document.createElement("div");
+            backdrop.className = "admin-cancel-backdrop";
+            backdrop.setAttribute("role", "dialog");
+            backdrop.setAttribute("aria-modal", "true");
+            const dialog = document.createElement("section");
+            dialog.className = "account-delete-confirm";
+            const title = document.createElement("h3");
+            title.textContent = "Удалить аккаунт насовсем?";
+            const message = document.createElement("p");
+            message.textContent = `Аккаунт ${name} и его профиль будут удалены без возможности восстановления. Завершённые заказы останутся обезличенными.`;
+            const warning = document.createElement("p");
+            warning.className = "admin-cancel-error";
+            warning.textContent = "Удаление невозможно, пока у пользователя есть активный заказ.";
+            const actions = document.createElement("div");
+            actions.className = "row";
+            const confirm = document.createElement("button");
+            confirm.type = "button";
+            confirm.className = "btn danger";
+            confirm.textContent = "Удалить аккаунт";
+            const cancel = document.createElement("button");
+            cancel.type = "button";
+            cancel.className = "btn secondary";
+            cancel.textContent = "Отмена";
+            actions.append(confirm, cancel);
+            dialog.append(title, message, warning, actions);
+            backdrop.append(dialog);
+            const finish = value => {
+                document.removeEventListener("keydown", onKeyDown);
+                backdrop.remove();
+                resolve(value);
+            };
+            const onKeyDown = event => {
+                if (event.key === "Escape") finish(false);
+            };
+            confirm.addEventListener("click", () => finish(true));
+            cancel.addEventListener("click", () => finish(false));
+            backdrop.addEventListener("click", event => {
+                if (event.target === backdrop) finish(false);
+            });
+            document.addEventListener("keydown", onKeyDown);
+            document.body.append(backdrop);
+            confirm.focus();
+        });
+    }
+
+    document.getElementById("login-form").addEventListener("submit", async event => {
+        event.preventDefault();
+        clearNotice();
+        const button = document.getElementById("login-button");
+        button.disabled = true;
+        try {
+            await api("/api/admin/login", {
+                method: "POST",
+                body: JSON.stringify({ code: document.getElementById("admin-code").value })
+            });
+            document.getElementById("admin-code").value = "";
+            await loadDashboard(true);
+        } catch (error) {
+            showNotice(error.message, false, true);
+        } finally {
+            button.disabled = false;
+        }
+    });
+
+    document.getElementById("status-filter").addEventListener("change", () => loadDashboard(true));
+    document.getElementById("support-status-filter").addEventListener("change", () => loadDashboard(true));
+    document.getElementById("support-refresh").addEventListener("click", () => loadDashboard(true));
+    document.getElementById("refresh-button").addEventListener("click", () => loadDashboard(true));
+    document.getElementById("users-nav-button").addEventListener("click", () => {
+        document.getElementById("users-section").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    document.getElementById("logout-button").addEventListener("click", async () => {
+        try {
+            await api("/api/admin/logout", { method: "POST" });
+            showLogin();
+        } catch (error) {
+            showNotice(error.message);
+        }
+    });
+    document.getElementById("orders-body").addEventListener("change", async event => {
+        if (!event.target.matches(".order-status")) return;
+        try {
+            await api(`/api/admin/orders/${encodeURIComponent(event.target.dataset.id)}/status`, {
+                method: "PATCH",
+                body: JSON.stringify({ status: event.target.value })
+            });
+            await loadDashboard();
+            showNotice("Статус заказа обновлён.", true, dashboard.hidden);
+        } catch (error) {
+            await loadDashboard();
+            showNotice(error.message, false, dashboard.hidden);
+        }
+    });
+    document.getElementById("orders-body").addEventListener("click", async event => {
+        const button = event.target.closest("[data-action='cancel']");
+        if (!button || button.disabled) return;
+        const cancelReason = await requestCancellationReason();
+        if (!cancelReason) return;
+        button.disabled = true;
+        try {
+            await api(`/api/admin/orders/${encodeURIComponent(button.dataset.id)}/cancel`, {
+                method: "POST",
+                body: JSON.stringify({ cancelReason })
+            });
+            await loadDashboard();
+            showNotice("Заказ отменён.", true, dashboard.hidden);
+        } catch (error) {
+            await loadDashboard();
+            showNotice(error.message, false, dashboard.hidden);
+        }
+    });
+
+    document.getElementById("users-body").addEventListener("click", async event => {
+        const button = event.target.closest("[data-action]");
+        if (!button) return;
+        const action = button.dataset.action;
+        if (action === "settle-commission") {
+            if (!window.confirm("Погасить накопленный долг по комиссии этого водителя?")) return;
+            button.disabled = true;
+            try {
+                await api(`/api/admin/users/${encodeURIComponent(button.dataset.id)}/commission/settle`, { method: "POST" });
+                await loadDashboard();
+                showNotice("Долг водителя погашен.", true);
+            } catch (error) {
+                showNotice(error.message);
+                button.disabled = false;
+            }
+            return;
+        }
+        if (action === "set-ban" || action === "custom-ban") {
+            let duration = button.dataset.duration;
+            if (action === "custom-ban") {
+                const hoursField = button.closest("tr").querySelector("[data-ban-hours]");
+                const hours = Number(hoursField?.value);
+                if (!Number.isInteger(hours) || hours < 1 || hours > 9999) {
+                    showNotice("Укажите количество часов от 1 до 9999.");
+                    hoursField?.focus();
+                    return;
+                }
+                duration = `${hours}H`;
+            }
+            const labels = { "2H": "2 часа", "7H": "7 часов", "24H": "24 часа", "7D": "7 дней", "1M": "1 месяц", "3M": "3 месяца", PERMANENT: "навсегда" };
+            if (!window.confirm(`Заблокировать аккаунт ${labels[duration] || "на выбранный срок"}?`)) return;
+            button.disabled = true;
+            try {
+                await api(`/api/admin/users/${encodeURIComponent(button.dataset.id)}/ban`, {
+                    method: "PATCH",
+                    body: JSON.stringify({ duration })
+                });
+                await loadDashboard();
+                showNotice(`Аккаунт заблокирован ${labels[duration] || "на выбранный срок"}.`, true);
+            } catch (error) {
+                showNotice(error.message);
+                button.disabled = false;
+            }
+            return;
+        }
+        if (action === "unban") {
+            if (!window.confirm("Снять блокировку с этого аккаунта?")) return;
+            button.disabled = true;
+            try {
+                await api(`/api/admin/users/${encodeURIComponent(button.dataset.id)}/unban`, { method: "POST" });
+                await loadDashboard();
+                showNotice("Блокировка аккаунта снята.", true);
+            } catch (error) {
+                showNotice(error.message);
+                button.disabled = false;
+            }
+            return;
+        }
+        if (action !== "delete-user") return;
+        const confirmed = await requestUserDeleteConfirmation(button.dataset.name || "пользователя");
+        if (!confirmed) return;
+        button.disabled = true;
+        try {
+            await api(`/api/admin/users/${encodeURIComponent(button.dataset.id)}`, { method: "DELETE" });
+            await loadDashboard();
+            showNotice("Аккаунт удалён. История поездок обезличена.", true);
+        } catch (error) {
+            showNotice(error.message);
+            button.disabled = false;
+        }
+    });
+
+    document.getElementById("support-list").addEventListener("click", async event => {
+        const button = event.target.closest("[data-action='save-support']");
+        if (!button) return;
+        const ticket = button.closest("[data-ticket-id]");
+        button.disabled = true;
+        try {
+            await api(`/api/admin/support/${encodeURIComponent(ticket.dataset.ticketId)}`, {
+                method: "PATCH",
+                body: JSON.stringify({
+                    status: ticket.querySelector(".support-ticket-status").value,
+                    adminReply: ticket.querySelector(".support-ticket-reply").value
+                })
+            });
+            await loadDashboard();
+            showNotice("Обращение обновлено.", true);
+        } catch (error) {
+            showNotice(error.message);
+        } finally {
+            button.disabled = false;
+        }
+    });
+
+    window.setInterval(updateAdminWaitingDisplays, 1000);
+    loadDashboard();
+</script>
+</body>
+</html>
