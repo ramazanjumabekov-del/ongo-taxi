@@ -100,6 +100,7 @@
         .leaflet-popup-content { color: #f8fafc; }
         .leaflet-popup-close-button { color: #cbd5e1 !important; }
         .leaflet-tooltip { border: 1px solid rgba(148, 163, 184, .28); background: #0f172a; color: #f8fafc; box-shadow: 0 4px 14px #02061788; }
+        .business-point-marker { background: transparent; border: 0; }
         #map .leaflet-tile-pane.map-theme-dark img { filter: invert(100%) hue-rotate(180deg) saturate(18%) brightness(84%) contrast(92%); }
         .map-theme-control { padding: 5px 7px; border: 1px solid rgba(148, 163, 184, .24) !important; border-radius: 9px; background: rgba(15, 23, 42, .94) !important; box-shadow: 0 4px 14px #02061766 !important; }
         .map-theme-control select { min-height: 28px; padding: 3px 23px 3px 7px; border: 0; border-radius: 5px; background: #0f172a; color: #f8fafc; font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; }
@@ -161,11 +162,6 @@
         .tariff-choice:focus-visible { outline: 3px solid #60a5fa; outline-offset: 2px; }
         .tariff-choice strong, .tariff-choice span { display: block; }
         .tariff-choice span { margin-top: 5px; color: #6b7280; font-size: 11px; line-height: 1.3; }
-        .tariff-choice[aria-pressed="true"] { border-color: #2563eb; background: #eff6ff; }
-        .tariff-choice[data-tariff="ECONOMY"][aria-pressed="true"] { border-color: #9ca3af; background: #f3f4f6; }
-        body[data-tariff="COMFORT"] .tariff-choice[data-tariff="COMFORT"][aria-pressed="true"] {
-            border-color: #0ea5e9; background: #f0f9ff; box-shadow: 0 0 0 3px #38bdf833, 0 8px 22px #0ea5e922;
-        }
         body[data-tariff="COMFORT"] #fare-estimate { color: #0369a1; }
         body[data-tariff="BUSINESS"] { background: #090d16; color: #f3f4f6; }
         body[data-tariff="BUSINESS"] .auth-bar,
@@ -178,9 +174,6 @@
         body[data-tariff="BUSINESS"] select { background: #0f172a; color: #f9fafb; border-color: #4b5563 !important; }
         body[data-tariff="BUSINESS"] .status-box { background: #172554; color: #dbeafe; }
         body[data-tariff="BUSINESS"] .tariff-choice { background: #111827; color: #f3f4f6; border-color: #4b5563; }
-        body[data-tariff="BUSINESS"] .tariff-choice[data-tariff="BUSINESS"][aria-pressed="true"] {
-            color: #fff; border-color: #fbbf24; background: #292524; box-shadow: 0 0 0 3px #fbbf2433, 0 8px 24px #f59e0b22;
-        }
         body[data-tariff="BUSINESS"] #fare-estimate { color: #fde68a; }
         .panel, .card, .order-item, .auth-bar, body { transition: background-color 260ms ease, color 260ms ease, border-color 260ms ease; }
         @media (prefers-reduced-motion: reduce) {
@@ -243,6 +236,14 @@
         .popular-point { background: #1e293b !important; color: #cbd5e1 !important; border: 1px solid var(--line) !important; }
         .popular-point:hover { border-color: #facc15 !important; color: #fde68a !important; box-shadow: 0 0 0 3px #facc151c; }
         .address-suggest-field { position: relative; z-index: 20; }
+        .address-input-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: stretch; }
+        .address-input-row input { min-width: 0; }
+        .add-stop-button, .remove-stop-button {
+            min-width: 38px; padding: 5px 10px; border: 1px solid #38bdf8; border-radius: 8px;
+            background: #0f172a; color: #7dd3fc; font-size: 20px; font-weight: 800; cursor: pointer;
+        }
+        .remove-stop-button { min-width: 34px; border-color: #64748b; color: #cbd5e1; }
+        .additional-stop-field { position: relative; z-index: 19; margin-top: 8px; }
         .address-suggestions {
             position: absolute; z-index: 1500; top: calc(100% + 4px); left: 0; right: 0;
             display: none; max-height: 260px; overflow-y: auto; padding: 5px;
@@ -294,9 +295,48 @@
             background: #0b1120 !important; color: var(--text); border-color: var(--line) !important;
         }
         body[data-tariff="BUSINESS"] .tariff-choice { background: #0b1120; color: var(--text); border-color: var(--line); }
-        body[data-tariff="BUSINESS"] .tariff-choice[data-tariff="BUSINESS"][aria-pressed="true"] {
-            border-color: #fbbf24; background: linear-gradient(145deg, #292015, #111827);
+        body .tariff-options .tariff-choice[data-tariff] {
+            background: #0b1120; color: #e2e8f0; border-color: #334155;
+            transition: transform 160ms ease, border-color 220ms ease, box-shadow 220ms ease, background-color 220ms ease;
+        }
+        body .tariff-options .tariff-choice[data-tariff]:hover,
+        body .tariff-options .tariff-choice[data-tariff]:active {
+            background: #0b1120; color: #e2e8f0;
+        }
+        body .tariff-options .tariff-choice[data-tariff] strong { color: #f8fafc; }
+        body .tariff-options .tariff-choice[data-tariff] span { color: #94a3b8; }
+        body .tariff-options .tariff-choice[data-tariff][aria-pressed="true"] {
+            background: #0b1120; color: #f8fafc; border-color: #38bdf8;
+            box-shadow: 0 0 0 1px #38bdf866, 0 0 18px #38bdf822;
+        }
+        body .tariff-options .tariff-choice[data-tariff][aria-pressed="true"] strong { color: #f8fafc; }
+        body .tariff-options .tariff-choice[data-tariff][aria-pressed="true"] span { color: #cbd5e1; }
+        body[data-tariff="BUSINESS"] .tariff-options .tariff-choice[data-tariff="BUSINESS"][aria-pressed="true"] {
+            border-color: #fbbf24;
             box-shadow: 0 0 0 1px #f59e0b66, 0 0 22px #f59e0b33, inset 0 0 18px #fbbf2410;
+        }
+        body[data-tariff="COMFORT"] .tariff-options .tariff-choice[data-tariff="COMFORT"][aria-pressed="true"] strong::before {
+            display: inline-block;
+            transform-origin: center;
+            animation: comfort-diamond-pulse 1.8s ease-in-out infinite;
+        }
+        @keyframes comfort-diamond-pulse {
+            0%, 100% { transform: rotate(0deg) scale(1); }
+            50% { transform: rotate(12deg) scale(1.18); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            body[data-tariff="COMFORT"] .tariff-options .tariff-choice[data-tariff="COMFORT"][aria-pressed="true"] strong::before {
+                animation: none;
+            }
+        }
+        #view-passenger #create-order-button {
+            transition: color .2s ease, background-color .2s ease, border-color .2s ease, box-shadow .2s ease;
+        }
+        body[data-tariff="COMFORT"] #view-passenger #create-order-button {
+            color: #14b8a6;
+            background: #0f172a;
+            border: 1px solid #14b8a6;
+            box-shadow: 0 0 0 1px #14b8a633, 0 6px 18px #02061766;
         }
         body[data-tariff="BUSINESS"] #view-passenger #create-order-button {
             position: relative; isolation: isolate; overflow: hidden; border: 2px solid transparent;
@@ -447,13 +487,35 @@
                 </div>
                 <div class="address-suggest-field" style="margin-top: 8px;">
                     <label class="muted">Куда (Б)</label>
-                    <input id="dropoff-input" type="text" autocomplete="off" aria-autocomplete="list" aria-controls="dropoff-suggestions" aria-expanded="false" placeholder="Улица, номер дома или место" style="width: 100%; padding: 7px; margin-top: 4px; border: 1px solid #d1d5db; border-radius: 8px;" />
+                    <div class="address-input-row" style="margin-top:4px">
+                        <input id="dropoff-input" type="text" autocomplete="off" aria-autocomplete="list" aria-controls="dropoff-suggestions" aria-expanded="false" placeholder="Улица, номер дома или место" style="width: 100%; padding: 7px; border: 1px solid #d1d5db; border-radius: 8px;" />
+                        <button id="add-stop-c" class="add-stop-button" type="button" aria-label="Добавить точку C" title="Добавить промежуточную точку C" hidden>+</button>
+                    </div>
                     <div id="dropoff-suggestions" class="address-suggestions" role="listbox"></div>
                     <div id="dropoff-address" class="muted" style="margin-top: 4px;">Адрес появится после выбора точки</div>
                 </div>
+                <div id="additional-stop-c" class="additional-stop-field" hidden>
+                    <label class="muted" for="stop-c-input">Промежуточная точка C</label>
+                    <div class="address-input-row" style="margin-top:4px">
+                        <input id="stop-c-input" type="text" autocomplete="off" aria-autocomplete="list" aria-controls="stop-c-suggestions" aria-expanded="false" placeholder="Улица, номер дома или место" style="width:100%;padding:7px;border:1px solid #d1d5db;border-radius:8px;" />
+                        <button id="add-stop-d" class="add-stop-button" type="button" aria-label="Добавить точку D" title="Добавить промежуточную точку D" hidden>+</button>
+                        <button id="remove-stop-c" class="remove-stop-button" type="button" aria-label="Удалить точку C" title="Удалить точку C">×</button>
+                    </div>
+                    <div id="stop-c-suggestions" class="address-suggestions" role="listbox"></div>
+                    <div id="stop-c-address" class="muted" style="margin-top:4px">Выберите адрес точки C</div>
+                </div>
+                <div id="additional-stop-d" class="additional-stop-field" hidden>
+                    <label class="muted" for="stop-d-input">Промежуточная точка D</label>
+                    <div class="address-input-row" style="margin-top:4px">
+                        <input id="stop-d-input" type="text" autocomplete="off" aria-autocomplete="list" aria-controls="stop-d-suggestions" aria-expanded="false" placeholder="Улица, номер дома или место" style="width:100%;padding:7px;border:1px solid #d1d5db;border-radius:8px;" />
+                        <button id="remove-stop-d" class="remove-stop-button" type="button" aria-label="Удалить точку D" title="Удалить точку D">×</button>
+                    </div>
+                    <div id="stop-d-suggestions" class="address-suggestions" role="listbox"></div>
+                    <div id="stop-d-address" class="muted" style="margin-top:4px">Выберите адрес точки D</div>
+                </div>
                 <div class="card" style="margin-top:10px;padding:10px">
                     <strong>Популярные точки</strong>
-                    <p class="muted" style="margin:5px 0">Нажмите на поле А или Б, чтобы выбрать, куда поставить точку. Если фокус не выбран, заполним первое пустое поле.</p>
+                    <p class="muted" style="margin:5px 0">Нажмите на поле маршрута, чтобы выбрать, куда поставить точку. Если фокус не выбран, заполним первое пустое поле А или Б.</p>
                     <div class="row" id="popular-points">
                         <button class="btn secondary popular-point" type="button" data-name="Аэропорт Манас" data-lat="43.0613" data-lng="74.4776">Аэропорт Манас</button>
                         <button class="btn secondary popular-point" type="button" data-name="Ошский рынок" data-lat="42.8709" data-lng="74.5822">Ошский рынок</button>
@@ -776,6 +838,9 @@
     let pickupMarker = null;
     let dropoffMarker = null;
     let routeLine = null;
+    let routeGlowLine = null;
+    let routeCoordinates = null;
+    let routeAnimationFrame = null;
     let trackedDriverMarker = null;
     let trackedPickupMarker = null;
     let trackedDropoffMarker = null;
@@ -805,8 +870,13 @@
     let animationTimer = null;
     let pickupAddress = "";
     let dropoffAddress = "";
+    const additionalStops = {
+        c: { point: "stop-c", label: "Точка C", visible: false, address: "", placeName: "", promise: Promise.resolve(""), lookupId: 0, marker: null },
+        d: { point: "stop-d", label: "Точка D", visible: false, address: "", placeName: "", promise: Promise.resolve(""), lookupId: 0, marker: null }
+    };
     let activePointInput = null;
     let routeRequestId = 0;
+    let routeWaypointKey = null;
     let pickupAddressLookupId = 0;
     let dropoffAddressLookupId = 0;
     let pickupAddressPromise = Promise.resolve("");
@@ -1442,22 +1512,31 @@
         const addressEl = document.getElementById(`${point}-address`);
         const fallback = coordinatesAddress(lat, lng);
         addressEl.textContent = "Определяем адрес…";
-        const lookupId = point === "pickup" ? ++pickupAddressLookupId : ++dropoffAddressLookupId;
+        const stop = additionalStopFor(point);
+        const lookupId = point === "pickup" ? ++pickupAddressLookupId
+            : point === "dropoff" ? ++dropoffAddressLookupId : ++stop.lookupId;
         const lookupPromise = lookupAddress(lat, lng);
         if (point === "pickup") pickupAddressPromise = lookupPromise;
-        else dropoffAddressPromise = lookupPromise;
+        else if (point === "dropoff") dropoffAddressPromise = lookupPromise;
+        else stop.promise = lookupPromise;
         const lookup = await lookupPromise;
-        if (lookupId !== (point === "pickup" ? pickupAddressLookupId : dropoffAddressLookupId)) return;
+        const currentLookupId = point === "pickup" ? pickupAddressLookupId
+            : point === "dropoff" ? dropoffAddressLookupId : stop.lookupId;
+        if (lookupId !== currentLookupId) return;
         const resolvedAddress = lookup.shortName || lookup.displayName || fallback;
         if (point === "pickup") {
             pickupAddress = resolvedAddress;
             pickupPlaceName = lookup.placeName || "";
-        } else {
+        } else if (point === "dropoff") {
             dropoffAddress = resolvedAddress;
             dropoffPlaceName = lookup.placeName || "";
+        } else {
+            stop.address = resolvedAddress;
+            stop.placeName = lookup.placeName || "";
         }
         const visibleAddress = cleanAddressLabel(resolvedAddress, lat, lng);
-        addressEl.textContent = point === "pickup" ? `Точка А: ${visibleAddress}` : `Точка Б: ${visibleAddress}`;
+        addressEl.textContent = point === "pickup" ? `Точка А: ${visibleAddress}`
+            : point === "dropoff" ? `Точка Б: ${visibleAddress}` : `${stop.label}: ${visibleAddress}`;
         updateFareEstimate();
     }
 
@@ -1638,21 +1717,29 @@
                 pickupPlaceName = "";
                 pickupAddressPromise = Promise.resolve("");
                 document.getElementById("pickup-address").textContent = query ? "Выберите адрес из подсказок" : "Адрес появится после выбора точки";
-            } else {
+            } else if (point === "dropoff") {
                 if (map && dropoffMarker) map.removeLayer(dropoffMarker);
                 dropoffMarker = null;
                 dropoffAddress = "";
                 dropoffPlaceName = "";
                 dropoffAddressPromise = Promise.resolve("");
                 document.getElementById("dropoff-address").textContent = query ? "Выберите адрес из подсказок" : "Адрес появится после выбора точки";
+            } else {
+                clearAdditionalStopPoint(point, query ? "Выберите адрес из подсказок" : "Выберите адрес точки");
             }
         }
+        updateAdditionalStopControls();
         if (query.length < 2 || typedPoint) {
             closeAddressSuggestions(point);
             currentDistanceKm = null;
             updateFareEstimate(null);
             drawOsrmRoute();
             return;
+        }
+        if (point === "stop-c" || point === "stop-d") {
+            currentDistanceKm = null;
+            updateFareEstimate(null);
+            drawOsrmRoute();
         }
         const local = localAddressSuggestions(query);
         renderAddressSuggestions(point, local, "Поиск…");
@@ -1678,15 +1765,22 @@
             pickupPlaceName = suggestion.detail || "Бишкек";
             pickupAddressPromise = Promise.resolve(address);
             setPickup(suggestion.lat, suggestion.lng);
-        } else {
+        } else if (point === "dropoff") {
             dropoffAddress = address;
             dropoffPlaceName = suggestion.detail || "Бишкек";
             dropoffAddressPromise = Promise.resolve(address);
             setDropoff(suggestion.lat, suggestion.lng);
+        } else {
+            const stop = additionalStopFor(point);
+            stop.address = address;
+            stop.placeName = suggestion.detail || "Бишкек";
+            stop.promise = Promise.resolve(address);
+            setAdditionalStopMarker(point, suggestion.lat, suggestion.lng);
         }
         document.getElementById(`${point}-address`).textContent =
-            `${point === "pickup" ? "Точка А" : "Точка Б"}: ${cleanAddressLabel(address, suggestion.lat, suggestion.lng)}`;
+            `${point === "pickup" ? "Точка А" : point === "dropoff" ? "Точка Б" : additionalStopFor(point).label}: ${cleanAddressLabel(address, suggestion.lat, suggestion.lng)}`;
         closeAddressSuggestions(point);
+        updateAdditionalStopControls();
         if (map) map.setView([suggestion.lat, suggestion.lng], Math.max(map.getZoom(), 15));
         currentDistanceKm = null;
         updateFareEstimate(null);
@@ -1699,7 +1793,8 @@
         setInputCoordinates(input, lat, lng);
         closeAddressSuggestions(point);
         if (point === "pickup") pickupAddressLookupId++;
-        else dropoffAddressLookupId++;
+        else if (point === "dropoff") dropoffAddressLookupId++;
+        else additionalStopFor(point).lookupId++;
         const pointCity = intercityZoneForPoint([lat, lng], "");
         const addressLabel = pointCity === "Бишкек" ? `${name}, Бишкек` : name;
         if (point === "pickup") {
@@ -1708,20 +1803,33 @@
             pickupAddressPromise = Promise.resolve(name);
             document.getElementById("pickup-address").textContent = `Точка А: ${cleanAddressLabel(addressLabel, lat, lng)}`;
             setPickup(lat, lng);
-        } else {
+        } else if (point === "dropoff") {
             dropoffAddress = name;
             dropoffPlaceName = pointCity;
             dropoffAddressPromise = Promise.resolve(name);
             document.getElementById("dropoff-address").textContent = `Точка Б: ${cleanAddressLabel(addressLabel, lat, lng)}`;
             setDropoff(lat, lng);
+        } else {
+            const stop = additionalStopFor(point);
+            stop.address = name;
+            stop.placeName = pointCity;
+            stop.promise = Promise.resolve(name);
+            document.getElementById(`${point}-address`).textContent =
+                `${stop.label}: ${cleanAddressLabel(addressLabel, lat, lng)}`;
+            setAdditionalStopMarker(point, lat, lng);
         }
+        updateAdditionalStopControls();
         currentDistanceKm = null;
         updateFareEstimate(null);
         drawOsrmRoute();
     }
 
     function choosePopularPointTarget() {
-        if (activePointInput) return activePointInput;
+        if (activePointInput === "stop-c" || activePointInput === "stop-d") {
+            const stop = additionalStopFor(activePointInput);
+            if (additionalStopsAllowed() && stop?.visible) return activePointInput;
+        }
+        if (activePointInput === "pickup" || activePointInput === "dropoff") return activePointInput;
         if (!document.getElementById("pickup-input").value.trim()) return "pickup";
         if (!document.getElementById("dropoff-input").value.trim()) return "dropoff";
         return "pickup";
@@ -1762,6 +1870,7 @@
         const dropoff = pointCoordinates("dropoff-input");
         if (pickup) setPickup(pickup[0], pickup[1]);
         if (dropoff) setDropoff(dropoff[0], dropoff[1]);
+        updateAdditionalStopControls();
         currentDistanceKm = null;
         updateFareEstimate(null);
         drawOsrmRoute();
@@ -1822,13 +1931,14 @@
         const pickupText = document.getElementById("pickup-input").value.trim();
         const dropoffText = document.getElementById("dropoff-input").value.trim();
         const p = pointCoordinates("pickup-input") || [];
-        const d = pointCoordinates("dropoff-input") || [];
+        const destination = passengerDestinationInfo();
+        const d = destination.point || [];
         const valid = pickupText && dropoffText && p.length === 2 && d.length === 2
             && p.every(Number.isFinite) && d.every(Number.isFinite)
             && Math.abs(p[0]) <= 90 && Math.abs(d[0]) <= 90
             && Math.abs(p[1]) <= 180 && Math.abs(d[1]) <= 180;
         const fromZone = intercityZoneForPoint(valid ? p : null, pickupPlaceName || pickupAddress || "");
-        const toZone = intercityZoneForPoint(valid ? d : null, dropoffPlaceName || dropoffAddress || "");
+        const toZone = intercityZoneForPoint(valid ? d : null, destination.placeName || destination.address || "");
         const otherCityRoute = valid && fromZone === toZone && fromZone === "Другой город / Пригород"
             && currentDistanceKm != null && currentDistanceKm > 25;
         currentTripType = valid && (fromZone !== toZone || otherCityRoute) ? "INTERCITY" : "CITY";
@@ -1861,11 +1971,12 @@
         const tariff = TARIFFS[tariffCode];
         const estimateEl = document.getElementById("fare-estimate");
         const pickup = pointCoordinates("pickup-input") || [];
-        const dropoff = pointCoordinates("dropoff-input") || [];
+        const destination = passengerDestinationInfo();
+        const dropoff = destination.point || [];
         const validCoordinates = pickup.length === 2 && dropoff.length === 2
             && pickup.every(Number.isFinite) && dropoff.every(Number.isFinite);
         const fromZone = intercityZoneForPoint(validCoordinates ? pickup : null, pickupPlaceName || pickupAddress || "");
-        const toZone = intercityZoneForPoint(validCoordinates ? dropoff : null, dropoffPlaceName || dropoffAddress || "");
+        const toZone = intercityZoneForPoint(validCoordinates ? dropoff : null, destination.placeName || destination.address || "");
         const cargoBaseMultipliers = {"500 кг":1.4,"1 т":1.6,"1.5 т":1.8,"2 т":2,"3 т":2.4};
         const cargoMultipliers = Object.fromEntries(Object.entries(cargoBaseMultipliers).map(([capacity, multiplier]) => [capacity, multiplier * 1.3]));
         const loaderFee = selectedVehicleType === "TRUCK" && document.getElementById("cargo-loader").checked ? 200 : 0;
@@ -1923,17 +2034,26 @@
         document.getElementById("cargo-capacity-wrap").style.display = selectedVehicleType === "TRUCK" ? "block" : "none";
         if (selectedVehicleType !== "TRUCK") document.getElementById("cargo-loader").checked = false;
         updateFareEstimate();
+        updatePassengerPointMarkerIcons();
+        updateAdditionalStopControls();
+        void drawOsrmRoute();
     }
 
     function applyTariffSelection(code) {
         const tariffSelect = document.getElementById("tariff-select");
-        if (!TARIFFS[code] || tariffSelect.value === code) return;
+        if (!TARIFFS[code]) return;
+        const tariffChanged = tariffSelect.value !== code;
         tariffSelect.value = code;
         document.body.dataset.tariff = code;
         document.querySelectorAll(".tariff-choice[data-tariff]").forEach((button) => {
             button.setAttribute("aria-pressed", String(button.dataset.tariff === code));
         });
-        tariffSelect.dispatchEvent(new Event("change", { bubbles: true }));
+        updatePassengerPointMarkerIcons();
+        updateAdditionalStopControls();
+        const waypointKey = JSON.stringify(getActivePassengerWaypoints());
+        if (waypointKey !== routeWaypointKey) void drawOsrmRoute();
+        else animatePassengerRoute();
+        if (tariffChanged) tariffSelect.dispatchEvent(new Event("change", { bubbles: true }));
     }
 
     function tariffLabel(code) {
@@ -1970,18 +2090,187 @@
             updatePointAddress("dropoff", e.latlng.lat, e.latlng.lng);
             drawOsrmRoute();
         }
+        updateAdditionalStopControls();
     });
 
     function setPickup(lat, lng) {
         if (!map) return;
         if (pickupMarker) map.removeLayer(pickupMarker);
-        pickupMarker = L.marker([lat, lng]).addTo(map).bindPopup("Точка А").openPopup();
+        pickupMarker = L.marker([lat, lng], { icon: passengerPointMarkerIcon("А") })
+            .addTo(map).bindPopup("Точка А").openPopup();
     }
 
     function setDropoff(lat, lng) {
         if (!map) return;
         if (dropoffMarker) map.removeLayer(dropoffMarker);
-        dropoffMarker = L.marker([lat, lng]).addTo(map).bindPopup("Точка Б");
+        dropoffMarker = L.marker([lat, lng], { icon: passengerPointMarkerIcon("Б") })
+            .addTo(map).bindPopup("Точка Б");
+    }
+
+    function additionalStopFor(point) {
+        return point === "stop-c" ? additionalStops.c
+            : point === "stop-d" ? additionalStops.d : null;
+    }
+
+    function additionalStopsAllowed() {
+        return selectedVehicleType === "MINIVAN"
+            || (selectedVehicleType === "CAR" && document.getElementById("tariff-select").value !== "BUSINESS");
+    }
+
+    function isValidPassengerPoint(point) {
+        return Array.isArray(point) && point.length === 2 && point.every(Number.isFinite)
+            && Math.abs(point[0]) <= 90 && Math.abs(point[1]) <= 180;
+    }
+
+    function getActivePassengerWaypoints() {
+        const pickup = pointCoordinates("pickup-input");
+        const dropoff = pointCoordinates("dropoff-input");
+        if (!isValidPassengerPoint(pickup) || !isValidPassengerPoint(dropoff)) return [];
+        const points = [pickup, dropoff];
+        if (!additionalStopsAllowed()) return points;
+        const pointC = additionalStops.c.visible ? pointCoordinates("stop-c-input") : null;
+        if (!isValidPassengerPoint(pointC)) return points;
+        points.push(pointC);
+        const pointD = additionalStops.d.visible ? pointCoordinates("stop-d-input") : null;
+        if (isValidPassengerPoint(pointD)) points.push(pointD);
+        return points;
+    }
+
+    function passengerDestinationInfo() {
+        if (additionalStopsAllowed() && additionalStops.d.visible
+                && isValidPassengerPoint(pointCoordinates("stop-d-input"))) {
+            return { point: pointCoordinates("stop-d-input"), address: additionalStops.d.address, placeName: additionalStops.d.placeName };
+        }
+        if (additionalStopsAllowed() && additionalStops.c.visible
+                && isValidPassengerPoint(pointCoordinates("stop-c-input"))) {
+            return { point: pointCoordinates("stop-c-input"), address: additionalStops.c.address, placeName: additionalStops.c.placeName };
+        }
+        return {
+            point: pointCoordinates("dropoff-input"),
+            address: dropoffAddress,
+            placeName: dropoffPlaceName
+        };
+    }
+
+    function updateAdditionalStopControls() {
+        const allowed = additionalStopsAllowed();
+        const pickup = pointCoordinates("pickup-input");
+        const dropoff = pointCoordinates("dropoff-input");
+        const hasRouteEndpoints = isValidPassengerPoint(pickup) && isValidPassengerPoint(dropoff);
+        const pointC = additionalStops.c.visible ? pointCoordinates("stop-c-input") : null;
+        const hasPointC = isValidPassengerPoint(pointC);
+        const addPointC = document.getElementById("add-stop-c");
+        const addPointD = document.getElementById("add-stop-d");
+        document.getElementById("additional-stop-c").hidden = !allowed || !additionalStops.c.visible;
+        document.getElementById("additional-stop-d").hidden = !allowed || !additionalStops.d.visible || !hasPointC;
+        addPointC.hidden = !allowed || !hasRouteEndpoints || additionalStops.c.visible;
+        addPointD.hidden = !allowed || !hasRouteEndpoints || !additionalStops.c.visible
+            || !hasPointC || additionalStops.d.visible;
+
+        [additionalStops.c, additionalStops.d].forEach(stop => {
+            const coordinates = pointCoordinates(`${stop.point}-input`);
+            const shouldShowMarker = allowed && stop.visible && isValidPassengerPoint(coordinates);
+            if (!shouldShowMarker) {
+                if (map && stop.marker) map.removeLayer(stop.marker);
+                stop.marker = null;
+            } else if (map && !stop.marker) {
+                setAdditionalStopMarker(stop.point, coordinates[0], coordinates[1]);
+            }
+        });
+    }
+
+    function setAdditionalStopMarker(point, lat, lng) {
+        const stop = additionalStopFor(point);
+        if (!stop || !map) return;
+        if (stop.marker) map.removeLayer(stop.marker);
+        stop.marker = L.marker([lat, lng]).addTo(map).bindPopup(stop.label);
+    }
+
+    function resetAdditionalStops() {
+        Object.values(additionalStops).forEach(stop => {
+            closeAddressSuggestions(stop.point);
+            const input = document.getElementById(`${stop.point}-input`);
+            input.value = "";
+            delete input.dataset.lat;
+            delete input.dataset.lng;
+            stop.visible = false;
+            clearAdditionalStopPoint(stop.point);
+            document.getElementById(`${stop.point}-address`).textContent = `Выберите адрес точки ${stop.point.slice(-1).toUpperCase()}`;
+        });
+    }
+
+    function clearAdditionalStopPoint(point, message = "Выберите адрес точки") {
+        const stop = additionalStopFor(point);
+        if (!stop) return;
+        stop.address = "";
+        stop.placeName = "";
+        stop.promise = Promise.resolve("");
+        stop.lookupId++;
+        if (map && stop.marker) map.removeLayer(stop.marker);
+        stop.marker = null;
+        const address = document.getElementById(`${point}-address`);
+        if (address) address.textContent = message;
+        updateAdditionalStopControls();
+    }
+
+    function addAdditionalStop(which) {
+        if (!additionalStopsAllowed()) return;
+        if (which === "c") {
+            if (!isValidPassengerPoint(pointCoordinates("pickup-input"))
+                    || !isValidPassengerPoint(pointCoordinates("dropoff-input"))) return;
+            additionalStops.c.visible = true;
+            document.getElementById("stop-c-input").focus();
+        } else {
+            const pointC = pointCoordinates("stop-c-input");
+            if (!additionalStops.c.visible || !isValidPassengerPoint(pointC)
+                    || !isValidPassengerPoint(pointCoordinates("dropoff-input"))) return;
+            additionalStops.d.visible = true;
+            document.getElementById("stop-d-input").focus();
+        }
+        updateAdditionalStopControls();
+    }
+
+    function removeAdditionalStop(which) {
+        const keys = which === "c" ? ["c", "d"] : ["d"];
+        keys.forEach(key => {
+            const stop = additionalStops[key];
+            closeAddressSuggestions(stop.point);
+            const input = document.getElementById(`${stop.point}-input`);
+            input.value = "";
+            delete input.dataset.lat;
+            delete input.dataset.lng;
+            stop.visible = false;
+            clearAdditionalStopPoint(stop.point);
+            document.getElementById(`${stop.point}-address`).textContent = `Выберите адрес точки ${key.toUpperCase()}`;
+        });
+        updateAdditionalStopControls();
+        currentDistanceKm = null;
+        updateFareEstimate(null);
+        void drawOsrmRoute();
+    }
+
+    function passengerPointMarkerIcon(label) {
+        if (document.getElementById("tariff-select")?.value !== "BUSINESS") {
+            return new L.Icon.Default();
+        }
+        return L.divIcon({
+            className: "business-point-marker",
+            html: `<svg aria-hidden="true" width="32" height="42" viewBox="0 0 32 42">
+                <path d="M16 1.5C8 1.5 1.5 8 1.5 16c0 10.5 14.5 24.5 14.5 24.5S30.5 26.5 30.5 16C30.5 8 24 1.5 16 1.5Z"
+                    fill="#111111" stroke="#f8fafc" stroke-width="2"/>
+                <circle cx="16" cy="16" r="7" fill="#f8fafc" stroke="#111111" stroke-width="1.5"/>
+                <text x="16" y="20" text-anchor="middle" font-family="Arial,sans-serif" font-size="11"
+                    font-weight="700" fill="#111111">${label}</text>
+            </svg>`,
+            iconSize: [32, 42],
+            iconAnchor: [16, 41],
+            popupAnchor: [0, -38]
+        });
+    }
+
+    function updatePassengerPointMarkerIcons() {
+        if (pickupMarker) pickupMarker.setIcon(passengerPointMarkerIcon("А"));
+        if (dropoffMarker) dropoffMarker.setIcon(passengerPointMarkerIcon("Б"));
     }
 
     async function fillDemoRoute() {
@@ -1997,6 +2286,8 @@
         setInputCoordinates(dropoffInput, b[0], b[1]);
         closeAddressSuggestions("pickup");
         closeAddressSuggestions("dropoff");
+        resetAdditionalStops();
+        updateAdditionalStopControls();
         updatePointAddress("pickup", a[0], a[1]);
         updatePointAddress("dropoff", b[0], b[1]);
         drawOsrmRoute();
@@ -2005,13 +2296,13 @@
     function clearRoute() {
         pickupAddressLookupId++;
         dropoffAddressLookupId++;
+        routeRequestId++;
         if (map && pickupMarker) map.removeLayer(pickupMarker);
         if (map && dropoffMarker) map.removeLayer(dropoffMarker);
-        if (map && routeLine) map.removeLayer(routeLine);
+        clearPassengerRouteLayers();
         if (map && carMarker) map.removeLayer(carMarker);
         pickupMarker = null;
         dropoffMarker = null;
-        routeLine = null;
         carMarker = null;
         if (animationTimer) clearInterval(animationTimer);
         document.getElementById("pickup-input").value = "";
@@ -2022,6 +2313,7 @@
         delete document.getElementById("dropoff-input").dataset.lng;
         closeAddressSuggestions("pickup");
         closeAddressSuggestions("dropoff");
+        resetAdditionalStops();
         pickupAddress = "";
         dropoffAddress = "";
         pickupPlaceName = "";
@@ -2037,28 +2329,97 @@
         document.getElementById("trip-mode-badge").style.display = "none";
         document.getElementById("intercity-booking").style.display = "none";
         updateFareEstimate(null);
+        updateAdditionalStopControls();
+    }
+
+    function cancelPassengerRouteAnimation() {
+        if (routeAnimationFrame !== null) {
+            cancelAnimationFrame(routeAnimationFrame);
+            routeAnimationFrame = null;
+        }
+    }
+
+    function clearPassengerRouteLayers() {
+        cancelPassengerRouteAnimation();
+        if (map && routeLine) map.removeLayer(routeLine);
+        if (map && routeGlowLine) map.removeLayer(routeGlowLine);
+        routeLine = null;
+        routeGlowLine = null;
+        routeCoordinates = null;
+        routeWaypointKey = null;
+    }
+
+    function passengerRouteStyle() {
+        const tariff = document.getElementById("tariff-select")?.value || "ECONOMY";
+        if (tariff === "COMFORT") {
+            return { color: "#14b8a6", weight: 5, opacity: 0.95, lineCap: "round", lineJoin: "round" };
+        }
+        if (tariff === "BUSINESS") {
+            return {
+                color: "#16a34a", weight: 5, opacity: 0.95,
+                lineCap: "round", lineJoin: "round"
+            };
+        }
+        return { color: "#2563eb", weight: 5, opacity: 0.9, lineCap: "round", lineJoin: "round" };
+    }
+
+    function animatePassengerRoute() {
+        if (!map || !Array.isArray(routeCoordinates) || routeCoordinates.length < 2) return;
+        cancelPassengerRouteAnimation();
+        if (routeLine) map.removeLayer(routeLine);
+        if (routeGlowLine) map.removeLayer(routeGlowLine);
+
+        routeGlowLine = null;
+        routeLine = L.polyline([routeCoordinates[0]], passengerRouteStyle()).addTo(map);
+
+        const durationMs = 420;
+        let startedAt = null;
+        const drawFrame = timestamp => {
+            if (startedAt === null) startedAt = timestamp;
+            const progress = Math.min(1, (timestamp - startedAt) / durationMs);
+            const scaled = progress * (routeCoordinates.length - 1);
+            const lastIndex = Math.min(routeCoordinates.length - 2, Math.floor(scaled));
+            const visible = routeCoordinates.slice(0, lastIndex + 1);
+            const segmentProgress = progress >= 1 ? 1 : scaled - lastIndex;
+            const start = routeCoordinates[lastIndex];
+            const end = routeCoordinates[lastIndex + 1];
+            visible.push([
+                start[0] + (end[0] - start[0]) * segmentProgress,
+                start[1] + (end[1] - start[1]) * segmentProgress
+            ]);
+            routeLine.setLatLngs(visible);
+            if (routeGlowLine) routeGlowLine.setLatLngs(visible);
+
+            if (progress < 1) {
+                routeAnimationFrame = requestAnimationFrame(drawFrame);
+            } else {
+                routeLine.setLatLngs(routeCoordinates);
+                if (routeGlowLine) routeGlowLine.setLatLngs(routeCoordinates);
+                routeAnimationFrame = null;
+            }
+        };
+        routeAnimationFrame = requestAnimationFrame(drawFrame);
     }
 
     async function drawOsrmRoute() {
         const requestId = ++routeRequestId;
-        const pVal = pointCoordinates("pickup-input") || [];
-        const dVal = pointCoordinates("dropoff-input") || [];
+        const waypoints = getActivePassengerWaypoints();
         const validPoint = point => point.length === 2 && point.every(Number.isFinite)
             && Math.abs(point[0]) <= 90 && Math.abs(point[1]) <= 180;
-        if (!validPoint(pVal) || !validPoint(dVal)) {
-            if (map && routeLine) map.removeLayer(routeLine);
-            routeLine = null;
+        if (waypoints.length < 2 || !waypoints.every(validPoint)) {
+            clearPassengerRouteLayers();
             currentDistanceKm = null;
             updateFareEstimate(null);
             return null;
         }
 
-        if (map && routeLine) map.removeLayer(routeLine);
-        routeLine = null;
+        const waypointKey = JSON.stringify(waypoints);
+        clearPassengerRouteLayers();
         currentDistanceKm = null;
         updateFareEstimate(null);
         try {
-            const url = `https://router.project-osrm.org/route/v1/driving/${pVal[1]},${pVal[0]};${dVal[1]},${dVal[0]}?overview=full&geometries=geojson`;
+            const routeParameters = waypoints.map(([lat, lng]) => `${lng},${lat}`).join(";");
+            const url = `https://router.project-osrm.org/route/v1/driving/${routeParameters}?overview=full&geometries=geojson`;
             const res = await fetch(url);
             if (!res.ok) throw new Error(`OSRM HTTP ${res.status}`);
             const data = await res.json();
@@ -2069,9 +2430,10 @@
             currentDistanceKm = data.routes[0].distance / 1000;
             updateFareEstimate(currentDistanceKm);
             if (map) {
-                if (routeLine) map.removeLayer(routeLine);
-                routeLine = L.polyline(coords, { color: "#2563eb", weight: 5 }).addTo(map);
-                map.fitBounds(routeLine.getBounds(), { padding: [30, 30] });
+                routeCoordinates = coords;
+                routeWaypointKey = waypointKey;
+                animatePassengerRoute();
+                map.fitBounds(coords, { padding: [30, 30] });
             }
             return coords;
         } catch (error) {
@@ -2898,7 +3260,21 @@
                 return;
             }
 
-            await Promise.all([pickupAddressPromise, dropoffAddressPromise]);
+            if (additionalStopsAllowed() && additionalStops.c.visible
+                    && !isValidPassengerPoint(pointCoordinates("stop-c-input"))) {
+                alert("Выбери адрес промежуточной точки C или удали её.");
+                return;
+            }
+            if (additionalStopsAllowed() && additionalStops.d.visible
+                    && !isValidPassengerPoint(pointCoordinates("stop-d-input"))) {
+                alert("Выбери адрес промежуточной точки D или удали её.");
+                return;
+            }
+
+            const stopAddressPromises = additionalStopsAllowed()
+                ? Object.values(additionalStops).filter(stop => stop.visible).map(stop => stop.promise)
+                : [];
+            await Promise.all([pickupAddressPromise, dropoffAddressPromise, ...stopAddressPromises]);
             await drawOsrmRoute();
             const distanceKm = currentDistanceKm;
             if (distanceKm == null) {
@@ -2906,13 +3282,15 @@
                 return;
             }
 
+            const destination = passengerDestinationInfo();
+            const finalPoint = isValidPassengerPoint(destination.point) ? destination.point : dVal;
             const payload = {
                 fromLat: pVal[0],
                 fromLng: pVal[1],
-                toLat: dVal[0],
-                toLng: dVal[1],
+                toLat: finalPoint[0],
+                toLng: finalPoint[1],
                 fromAddress: pickupAddress || coordinatesAddress(pVal[0], pVal[1]),
-                toAddress: dropoffAddress || coordinatesAddress(dVal[0], dVal[1]),
+                toAddress: destination.address || dropoffAddress || coordinatesAddress(finalPoint[0], finalPoint[1]),
                 distanceKm,
                 tariff,
                 tripType: currentTripType,
@@ -3222,7 +3600,8 @@
         updateFareEstimate(null);
         document.getElementById("tariff-select").addEventListener("change", () => updateFareEstimate());
         document.querySelectorAll(".vehicle-choice").forEach(button => button.addEventListener("click", () => selectVehicleType(button.dataset.vehicle)));
-        ["pickup", "dropoff"].forEach(point => {
+        const addressPoints = ["pickup", "dropoff", "stop-c", "stop-d"];
+        addressPoints.forEach(point => {
             const input = document.getElementById(`${point}-input`);
             input.addEventListener("focus", () => {
                 activePointInput = point;
@@ -3265,7 +3644,7 @@
             });
         });
         document.addEventListener("click", event => {
-            ["pickup", "dropoff"].forEach(point => {
+            addressPoints.forEach(point => {
                 if (!event.target.closest(`#${point}-input`) && !event.target.closest(`#${point}-suggestions`)) {
                     closeAddressSuggestions(point);
                 }
@@ -3277,6 +3656,10 @@
             const point = choosePopularPointTarget();
             assignPopularPoint(point, Number(button.dataset.lat), Number(button.dataset.lng), button.dataset.name);
         });
+        document.getElementById("add-stop-c").addEventListener("click", () => addAdditionalStop("c"));
+        document.getElementById("add-stop-d").addEventListener("click", () => addAdditionalStop("d"));
+        document.getElementById("remove-stop-c").addEventListener("click", () => removeAdditionalStop("c"));
+        document.getElementById("remove-stop-d").addEventListener("click", () => removeAdditionalStop("d"));
         document.getElementById("swap-route").addEventListener("click", swapRoutePoints);
         document.getElementById("cargo-capacity").addEventListener("change", () => updateFareEstimate());
         document.getElementById("cargo-loader").addEventListener("change", () => updateFareEstimate());
@@ -3289,7 +3672,7 @@
             updateFareEstimate();
         });
         if (user?.phone) loadOrderHistory();
-        ["pickup", "dropoff"].forEach(point => {
+        addressPoints.forEach(point => {
             const coordinateInput = document.getElementById(`${point}-input`);
             coordinateInput.addEventListener("input", () => {
                 // Keep the intercity badge and booking controls in sync while coordinates are edited.
@@ -3303,14 +3686,22 @@
                 if (point === "pickup") {
                     setPickup(lat, lng);
                     pickupAddress = "";
-                } else {
+                } else if (point === "dropoff") {
                     setDropoff(lat, lng);
                     dropoffAddress = "";
+                } else {
+                    const stop = additionalStopFor(point);
+                    stop.address = "";
+                    stop.placeName = "";
+                    stop.promise = Promise.resolve("");
+                    setAdditionalStopMarker(point, lat, lng);
                 }
+                updateAdditionalStopControls();
                 updatePointAddress(point, lat, lng);
                 drawOsrmRoute();
             });
         });
+        updateAdditionalStopControls();
     });
 </script>
 </body>

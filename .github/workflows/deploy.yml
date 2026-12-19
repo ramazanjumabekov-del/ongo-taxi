@@ -1,0 +1,78 @@
+name: Build and deploy to GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      - name: Verify Spring Boot build
+        run: mvn --batch-mode --no-transfer-progress verify
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Prepare static site
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil
+
+          source = Path("src/main/resources/static")
+          output = Path("_site")
+          shutil.copytree(source, output, dirs_exist_ok=True)
+
+          for page in output.glob("*.html"):
+              content = page.read_text(encoding="utf-8")
+              content = content.replace('href="/', 'href="./')
+              content = content.replace('src="/', 'src="./')
+              content = content.replace('window.location.replace("/?accountDeleted=1")',
+                                        'window.location.replace("./?accountDeleted=1")')
+              content = content.replace('window.location.replace("/driver.html")',
+                                        'window.location.replace("./driver.html")')
+              content = content.replace('window.location.href = "/driver.html"',
+                                        'window.location.href = "./driver.html"')
+              content = content.replace('window.location.replace("/")',
+                                        'window.location.replace("./")')
+              content = content.replace('window.location.href = "/"',
+                                        'window.location.href = "./"')
+              page.write_text(content, encoding="utf-8")
+
+          (output / ".nojekyll").touch()
+          PY
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
